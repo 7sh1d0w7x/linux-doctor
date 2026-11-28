@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { cleanStreak } from "../src/history.js";
+import { cleanStreak, SCORING_VERSION } from "../src/history.js";
 import { renderReport, renderPlain } from "../src/report.js";
 import { renderJson } from "../src/report.js";
 import { buildSupportBundle } from "../src/support.js";
@@ -89,8 +89,8 @@ test("cleanStreak: trailing clean runs only", () => {
 
 test("healthy state premium: streak line in every text channel", async () => {
   const history = [
-    { at: "a", score: 100, counts: { high: 0, medium: 0, info: 1 } },
-    { at: "b", score: 100, counts: { high: 0, medium: 0, info: 2 } },
+    { at: "a", score: 100, methodology: SCORING_VERSION, counts: { high: 0, medium: 0, info: 1 } },
+    { at: "b", score: 100, methodology: SCORING_VERSION, counts: { high: 0, medium: 0, info: 2 } },
   ];
   const opts = { system: { distro: "T", kernel: "k", cores: 1, uptime: "1h" }, score: 100, newCount: 0, fixedCount: 0, unchanged: 0, history };
   const pretty = await renderReport([], { ...opts });

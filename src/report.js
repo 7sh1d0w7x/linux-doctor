@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 
 import { SEV_ORDER, SEV_LABEL, countBySeverity, needsYouNow, urgencyOf } from "./severities.js";
-import { cleanStreak } from "./history.js";
+import { cleanStreak, compatibleRuns } from "./history.js";
 
 export { SEV_ORDER, SEV_LABEL, countBySeverity };
 
@@ -95,7 +95,9 @@ export async function renderReport(findings, { aiSummary, system, score, scoreDe
     // Healthy state gets the premium treatment, not a bare "OK": name what
     // IS present (informational notes) and reward momentum when history
     // shows a streak of clean runs.
-    const streak = cleanStreak((history || []).filter((r) => typeof r.score === "number")) + 1;
+    // Only runs produced by the current scoring methodology count: an
+    // incompatible run's idea of "clean" is not this run's idea of clean.
+    const streak = cleanStreak(compatibleRuns(history || []).filter((r) => typeof r.score === "number")) + 1;
     if (findings.length === 0) {
       out.push(streak >= 2
         ? `✅ Everything is clean — ${streak} clean run(s) in a row. Keep it up.`
@@ -125,7 +127,7 @@ export async function renderReport(findings, { aiSummary, system, score, scoreDe
   // running the tool. The CURRENT run is part of the series (otherwise the
   // line always lags one run behind and reads backwards). Only shown with at
   // least two scored points; capped to a readable window (the newest ones).
-  const scoredAll = (history || []).filter((r) => typeof r.score === "number");
+  const scoredAll = compatibleRuns(history || []).filter((r) => typeof r.score === "number");
   const scored = scoredAll.slice(-(TREND_WINDOW - 1));
   if (!historyDisabled && typeof score === "number") scored.push({ score });
   if (scored.length >= 2) {
@@ -286,7 +288,7 @@ export function renderPlain(findings, { system, score, scoreBreakdown = [], scor
   }
   const penalizedPlain = [...scoreBreakdown].filter((b) => b.penalty > 0).sort((a, b) => b.penalty - a.penalty);
   if (penalizedPlain.length > 0) out.push(`# score-breakdown: ${penalizedPlain.map((b) => `-${b.penalty} ${b.code ?? b.title}`).join(" | ")}`);
-  const scoredAllPlain = (history || []).filter((r) => typeof r.score === "number");
+  const scoredAllPlain = compatibleRuns(history || []).filter((r) => typeof r.score === "number");
   const scoredPlain = scoredAllPlain.slice(-(TREND_WINDOW - 1));
   if (!historyDisabled && typeof score === "number") scoredPlain.push({ score });
   if (scoredPlain.length >= 2) out.push(`# trend: ${spark(scoredPlain.map((r) => r.score))} (${scoredPlain[0].score} → ${scoredPlain[scoredPlain.length - 1].score})`);

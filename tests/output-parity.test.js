@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderReport, renderPlain, renderJson, pickNextFinding } from "../src/report.js";
-import { score, scoreBreakdown } from "../src/history.js";
+import { score, scoreBreakdown, SCORING_VERSION } from "../src/history.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -114,8 +114,8 @@ test("scoreBreakdown: clean system renders no SCORE line at all", async () => {
 
 test("trend: the current run is part of the sparkline, not one run behind", async () => {
   const history = [
-    { at: "a", score: 61, counts: { high: 1, medium: 2, info: 0 } },
-    { at: "b", score: 67, counts: { high: 0, medium: 3, info: 0 } },
+    { at: "a", score: 61, methodology: SCORING_VERSION, counts: { high: 1, medium: 2, info: 0 } },
+    { at: "b", score: 67, methodology: SCORING_VERSION, counts: { high: 0, medium: 3, info: 0 } },
   ];
   // Current verdict is 76 — the trend must END at 76, not trail at 67.
   const pretty = await renderReport([], { system: SYSTEM, score: 76, newCount: 0, fixedCount: 0, unchanged: 0, history });
@@ -123,6 +123,18 @@ test("trend: the current run is part of the sparkline, not one run behind", asyn
 });
 
 // ---------------------------------------------------------------------------
+test("trend: a run from another methodology is not plotted as progress", async () => {
+  const history = [
+    // 0.8.4/0.9.0 wrote no stamp; the score came from a different definition
+    // of a finding. Plotting it would show an improvement the tool did not make.
+    { at: "old", score: 61, counts: { high: 1, medium: 2, info: 0 } },
+    { at: "new", score: 67, methodology: SCORING_VERSION, counts: { high: 0, medium: 3, info: 0 } },
+  ];
+  const pretty = await renderReport([], { system: SYSTEM, score: 76, newCount: 0, fixedCount: 0, unchanged: 0, history });
+  assert.doesNotMatch(pretty, /61/, "the incompatible run is not a trend point");
+  assert.match(pretty, /TREND .*67 → 76/, "only same-methodology runs plus the current one");
+});
+
 // Phase 4: shared vocabulary + nextAction agreement.
 
 const HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src-gui", "index.html"), "utf8");
@@ -142,8 +154,8 @@ test("vocabulary: the same phrases exist in CLI output and the dashboard HTML", 
   const streaky = await renderReport([], {
     system: SYSTEM, score: 100, newCount: 0, fixedCount: 0, unchanged: 0,
     history: [
-      { at: "a", score: 100, counts: { high: 0, medium: 0, info: 0 } },
-      { at: "b", score: 100, counts: { high: 0, medium: 0, info: 0 } },
+      { at: "a", score: 100, methodology: SCORING_VERSION, counts: { high: 0, medium: 0, info: 0 } },
+      { at: "b", score: 100, methodology: SCORING_VERSION, counts: { high: 0, medium: 0, info: 0 } },
     ],
   });
 

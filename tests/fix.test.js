@@ -6,6 +6,7 @@ import { spark, pickNextAction, renderReport } from "../src/report.js";
 import { shouldNotify, canNotify, notificationFor } from "../src/notify.js";
 import { fixCommandFor } from "../src/interactive.js";
 import { parseArgs } from "../src/args.js";
+import { SCORING_VERSION } from "../src/history.js";
 
 const parse = (...flags) => parseArgs(["node", "bin/doctor.js", ...flags]);
 
@@ -140,7 +141,7 @@ test("renderReport: START HERE block appears before the first severity section",
 });
 
 test("renderReport: TREND line renders a capped sparkline window including the current run", async () => {
-  const history = Array.from({ length: 30 }, (_, i) => ({ score: 40 + i, counts: {} }));
+  const history = Array.from({ length: 30 }, (_, i) => ({ score: 40 + i, methodology: SCORING_VERSION, counts: {} }));
   const out = await renderReport([], { system: { distro: "T", kernel: "k", cores: 1, uptime: "1h" }, score: 69, history });
   // Window = last 19 stored runs (51..68) + the current run (69) = 20 points.
   assert.match(out, /TREND    [▁▂▃▄▅▆▇█]+ +last 20 run\(s\) · 51 → 69 ▲/);

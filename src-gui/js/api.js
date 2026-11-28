@@ -52,12 +52,18 @@ async function fetchHistory() {
   if (isDesktop()) {
     try {
       const res = await fetch("http://127.0.0.1:17321/history", { cache: "no-store" });
-      if (res.ok) return (await res.json()).runs || [];
+      if (res.ok) {
+        const body = await res.json();
+        return body.comparableRuns || body.runs || [];
+      }
     } catch {}
   }
   try {
     const res = await fetch("/api/history", { cache: "no-store" });
-    if (res.ok) return (await res.json()).runs || [];
+    if (res.ok) {
+      const body = await res.json();
+      return body.comparableRuns || body.runs || [];
+    }
   } catch {}
   return [];
 }

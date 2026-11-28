@@ -23,6 +23,28 @@ export const HISTORY_LIMIT = 50;
 export const HISTORY_VERSION = 2;
 
 /**
+ * Version of the scoring *methodology*, not of the file format. 0.9.0 changed
+ * what a finding is (related findings collapse into one story, and the score is
+ * computed from the story), so a run recorded before it and a run recorded after
+ * it are not comparable: the same healthy machine scores 84 before and 92 after.
+ *
+ * Runs are stamped from 0.9.1 on, and only runs stamped with the current version
+ * are compared. An unstamped run is *unknown*, not "current": 0.9.0 wrote runs
+ * without a stamp and so did 0.8.4, and the file carries nothing that tells them
+ * apart. Keeping run history is worth it; pretending two unlabelled runs are
+ * comparable is not. The first run after upgrading to 0.9.1 is therefore a new
+ * baseline, and the report says "first run" once — the honest answer when the
+ * previous number was produced by a different definition of a finding.
+ */
+export const SCORING_VERSION = 2;
+
+/** Runs that can be compared with the current methodology, oldest first. */
+export function compatibleRuns(runs) {
+  const list = Array.isArray(runs) ? runs : [];
+  return list.filter((r) => Number(r?.methodology) === SCORING_VERSION);
+}
+
+/**
  * Per-finding penalty breakdown, in input order. The n-th finding of a tier
  * pays SEV_PENALTY + SEV_ESCALATION × max(0, n − (SEV_ESCALATE_FROM − 1)) —
  * the same escalation ladder score() sums. Info findings are listed with a 0
@@ -112,7 +134,7 @@ export function loadHistory(file = historyFile()) {
 export function saveRun(run, file = historyFile()) {
   try {
     const runs = loadHistory(file);
-    runs.push(run);
+    runs.push({ ...run, methodology: SCORING_VERSION });
     const trimmed = runs.slice(-HISTORY_LIMIT);
     atomicWrite(file, JSON.stringify({ version: HISTORY_VERSION, runs: trimmed }, null, 2) + "\n");
   } catch {
@@ -133,7 +155,8 @@ export function clearHistory(file = historyFile()) {
 
 /** Score of the most recent previous run, or null when there is no history. */
 export function previousScore(runs) {
-  const prev = runs[runs.length - 1];
+  const list = compatibleRuns(runs);
+  const prev = list[list.length - 1];
   if (!prev || typeof prev.score !== "number") return null;
   return prev.score;
 }
@@ -167,7 +190,8 @@ function hadFinding(f, sets) {
  * Returns the full finding objects so callers can badge them.
  */
 export function newFindings(findings, runs) {
-  const prev = runs[runs.length - 1];
+  const list = compatibleRuns(runs);
+  const prev = list[list.length - 1];
   if (!prev || !Array.isArray(prev.findings)) return [];
   const sets = matchSets(prev.findings);
   return findings.filter((f) => !hadFinding(f, sets));
@@ -183,7 +207,8 @@ export function newFindings(findings, runs) {
  * recomputing it.
  */
 export function diffSinceLast(findings, runs) {
-  const prev = runs[runs.length - 1];
+  const list = compatibleRuns(runs);
+  const prev = list[list.length - 1];
   // No previous run: nothing can be "unchanged", because unchanged means "also
   // present in the previous run". Returning findings.length here made the very
   // first run print "SINCE LAST RUN 34 unchanged" on a machine with no history —

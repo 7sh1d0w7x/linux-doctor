@@ -15,7 +15,7 @@ import { renderMarkdown } from "./markdown.js";
 import { aiSummary } from "./llm.js";
 import { pushReport, validatePushUrl, redactUrl } from "./fleet.js";
 import { startWeb } from "./web.js";
-import { score, scoreBreakdown, loadHistory, diffSinceLast, saveRun, previousScore, changeMessage, isHistoryDisabled, cleanStreak } from "./history.js";
+import { score, scoreBreakdown, loadHistory, diffSinceLast, saveRun, previousScore, changeMessage, isHistoryDisabled, compatibleRuns, cleanStreak, SCORING_VERSION } from "./history.js";
 import { buildSupportBundle, writeSupportBundle, supportMessage, scrub, scrubFinding, scrubDeep } from "./support.js";
 import { createRecorder, recordPath } from "./record.js";
 import { loadIgnore, loadIgnoreCodes, isIgnored, isCodeIgnored, addIgnore, addIgnoreCode, removeIgnore, removeIgnoreCode } from "./ignore.js";
@@ -690,13 +690,27 @@ function printIgnoreLists(titles, codes) {
   // loopback). Hidden from --help: users reach these through the app UI.
   if (args.digest) {
     const { buildDigest, renderDigest } = await import("./digest.js");
-    const d = buildDigest(loadHistory());
-    console.log(args.json ? JSON.stringify(d, null, 2) : renderDigest(d));
+    const allRuns = loadHistory();
+    const comparable = compatibleRuns(allRuns);
+    const d = buildDigest(comparable);
+    const incompatibleRuns = allRuns.length - comparable.length;
+    if (args.json) {
+      console.log(JSON.stringify({ ...d, incompatibleRuns }, null, 2));
+    } else if (d.runs === 0 && allRuns.length > 0) {
+      // Keep the old runs, but do not call them "no history": the file has
+      // them, their scores just came from a different definition of a finding.
+      console.log(`No runs recorded with the current scoring methodology. ${incompatibleRuns} older run(s) are preserved, but their scores are not comparable and are not used. Run linux-doctor once to start a new baseline.`);
+    } else {
+      console.log(renderDigest(d));
+    }
     return 0;
   }
 
   if (args.historyJson) {
-    console.log(JSON.stringify({ runs: loadHistory() }));
+    const runs = loadHistory();
+    // Raw runs stay available; the dashboard uses the comparable subset so a
+    // scoring-methodology change is not drawn as progress.
+    console.log(JSON.stringify({ runs, scoringVersion: SCORING_VERSION, comparableRuns: compatibleRuns(runs) }));
     return 0;
   }
 
@@ -842,7 +856,8 @@ function printIgnoreLists(titles, codes) {
     const scoreDelta = typeof sc === "number" && typeof prevSc === "number" ? sc - prevSc : null;
 
     const diff = diffSinceLast(data.findings, runs);
-    const prevAt = runs.length ? runs[runs.length - 1].at : null;
+    const comparable = compatibleRuns(runs);
+    const prevAt = comparable.length ? comparable[comparable.length - 1].at : null;
     // LINUX_DOCTOR_NO_SAVE is set by the desktop shell: its dashboard polls
     // /report every 20s, and every poll recording a history entry would churn
     // the new/fixed story. Polls still READ history (the diff stays honest),
@@ -874,7 +889,7 @@ function printIgnoreLists(titles, codes) {
       historyDisabled: false,
       changeMessage: changeMessage({ newCount: diff.added.length, fixedCount: diff.fixed.length }),
       historyRuns: runs,
-      cleanStreak: curClean ? cleanStreak(runs) + 1 : 0,
+      cleanStreak: curClean ? cleanStreak(comparable) + 1 : 0,
       categoryByCheck,
       findings: data.findings.map((f) => ({ ...f, isNew: addedKeys.has(f.code) })),
     };

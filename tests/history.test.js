@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { score, scoreBreakdown, historyFile, loadHistory, saveRun, newFindings, diffSinceLast, changeMessage, isHistoryDisabled } from "../src/history.js";
+import { score, scoreBreakdown, historyFile, loadHistory, saveRun, newFindings, diffSinceLast, changeMessage, isHistoryDisabled, SCORING_VERSION } from "../src/history.js";
 
 test("score: healthy system is 100", () => {
   assert.equal(score([]), 100);
@@ -85,7 +85,7 @@ test("scoreBreakdown: info is free but listed; identity prefers code over title"
 });
 
 test("newFindings: flags findings whose title is not in the previous run", () => {
-  const runs = [{ findings: [{ title: "Disk nearly full" }, { title: "Old issue" }] }];
+  const runs = [{ methodology: SCORING_VERSION, findings: [{ title: "Disk nearly full" }, { title: "Old issue" }] }];
   const current = [
     { title: "Disk nearly full" },
     { title: "New issue appeared" },
@@ -103,7 +103,7 @@ test("newFindings: no previous run means nothing is new", () => {
 });
 
 test("diffSinceLast: reports added and fixed findings (title fallback when no code)", () => {
-  const runs = [{ findings: [{ severity: "medium", title: "Old issue" }, { severity: "info", title: "Still here" }] }];
+  const runs = [{ methodology: SCORING_VERSION, findings: [{ severity: "medium", title: "Old issue" }, { severity: "info", title: "Still here" }] }];
   const current = [
     { severity: "high", title: "Still here" },
     { severity: "medium", title: "Brand new" },
@@ -114,7 +114,7 @@ test("diffSinceLast: reports added and fixed findings (title fallback when no co
 });
 
 test("diffSinceLast: matches by stable code, so a volatile count in the title does not churn", () => {
-  const runs = [{ findings: [{ severity: "medium", code: "services/failed", title: "3 services failed to start" }] }];
+  const runs = [{ methodology: SCORING_VERSION, findings: [{ severity: "medium", code: "services/failed", title: "3 services failed to start" }] }];
   const current = [{ severity: "medium", code: "services/failed", title: "2 services failed to start" }];
   const diff = diffSinceLast(current, runs);
   assert.deepEqual(diff.added, []);
@@ -122,7 +122,7 @@ test("diffSinceLast: matches by stable code, so a volatile count in the title do
 });
 
 test("newFindings: matches by code when present, so volatile titles do not churn", () => {
-  const runs = [{ findings: [{ code: "updates/pending", title: "5 updates available" }] }];
+  const runs = [{ methodology: SCORING_VERSION, findings: [{ code: "updates/pending", title: "5 updates available" }] }];
   const current = [
     { code: "updates/pending", title: "7 updates available" },
     { code: "services/failed", title: "1 service failed to start" },
@@ -139,7 +139,7 @@ test("diffSinceLast: no previous run is a first run, not everything unchanged", 
 });
 
 test("diffSinceLast: reports unchanged as the third count", () => {
-  const runs = [{ findings: [{ severity: "medium", code: "a", title: "A" }, { severity: "info", code: "b", title: "B" }] }];
+  const runs = [{ methodology: SCORING_VERSION, findings: [{ severity: "medium", code: "a", title: "A" }, { severity: "info", code: "b", title: "B" }] }];
   const current = [
     { severity: "medium", code: "a", title: "A" },
     { severity: "high", code: "c", title: "C" },
@@ -252,6 +252,7 @@ test("history v2: saveRun writes a versioned wrapper", () => {
     saveRun({ at: "2026-08-22T00:00:00Z", score: 80, counts: {}, findings: [{ code: "a/b", severity: "info", title: "t" }] }, file);
     const parsed = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(parsed.version, 2);
+    assert.equal(parsed.runs[0].methodology, SCORING_VERSION, "every saved run carries the scoring methodology");
     assert.equal(loadHistory(file).length, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -287,6 +288,7 @@ test("upgrade path: v1 title-only history bridges where titles survive", () => {
   const prevRuns = [{
     at: "2026-08-01T00:00:00Z",
     score: 70,
+    methodology: SCORING_VERSION,
     findings: [{ title: "3 services failed to start" }, { title: "Disk is getting full" }],
   }];
   const current = [
@@ -305,9 +307,69 @@ test("upgrade path: v1 title-only history bridges where titles survive", () => {
 
   // Once BOTH sides carry codes, identity is the code alone: a rewritten
   // title with the same code stays unchanged forever.
-  const codedPrev = [{ at: "x", score: 70, findings: [{ code: "services/failed", severity: "medium", title: "old wording" }] }];
+  const codedPrev = [{ at: "x", score: 70, methodology: SCORING_VERSION, findings: [{ code: "services/failed", severity: "medium", title: "old wording" }] }];
   const d2 = diffSinceLast([{ code: "services/failed", severity: "medium", title: "brand new wording" }], codedPrev);
   assert.deepEqual(d2.added, []);
   assert.deepEqual(d2.fixed, []);
   assert.equal(d2.unchanged, 1);
+});
+
+// ---- scoring methodology ------------------------------------------------
+
+test("history: runs from another methodology are not compared", async () => {
+  const { previousScore, diffSinceLast, compatibleRuns, SCORING_VERSION } = await import("../src/history.js");
+  const oldRun = { at: "2026-11-01T00:00:00Z", score: 84, methodology: SCORING_VERSION - 1, findings: [{ code: "memory/low", severity: "medium", title: "x" }] };
+  const newRun = { at: "2026-11-02T00:00:00Z", score: 92, methodology: SCORING_VERSION, findings: [{ code: "story/memory", severity: "medium", title: "y" }] };
+  assert.equal(previousScore([oldRun, newRun]), 92);
+  assert.equal(previousScore([oldRun]), null, "an incompatible run is not a baseline");
+  const diff = diffSinceLast([{ code: "story/memory", severity: "medium", title: "y" }], [oldRun]);
+  assert.equal(diff.firstRun, true, "a methodology change is a new baseline, not a pile of fixes");
+  assert.equal(compatibleRuns([oldRun, newRun]).length, 1);
+});
+
+test("history: unstamped runs are preserved but never compared", async () => {
+  const { compatibleRuns, previousScore, diffSinceLast } = await import("../src/history.js");
+  // 0.8.4 and 0.9.0 both wrote runs without a stamp, and the file cannot tell
+  // them apart — so neither can be trusted as a baseline.
+  const legacy = { at: "2026-11-01T00:00:00Z", score: 84, findings: [{ code: "memory/low", severity: "medium", title: "x" }] };
+  assert.equal(compatibleRuns([legacy]).length, 0);
+  assert.equal(previousScore([legacy]), null);
+  assert.equal(diffSinceLast([{ code: "story/memory", severity: "medium", title: "y" }], [legacy]).firstRun, true);
+});
+
+test("digest: incompatible or unstamped runs never reach the comparison", async () => {
+  const { compatibleRuns } = await import("../src/history.js");
+  const { buildDigest } = await import("../src/digest.js");
+  const now = Date.now();
+  const at = (d) => new Date(now - d * 86400000).toISOString();
+  const runs = [
+    { at: at(4), score: 60, findings: [{ code: "memory/low", severity: "medium", title: "old" }] }, // 0.8.4, unstamped
+    { at: at(3), score: 84, findings: [{ code: "memory/low", severity: "medium", title: "0.9.0" }] }, // 0.9.0, unstamped
+    { at: at(2), score: 92, methodology: SCORING_VERSION, findings: [{ code: "story/memory", severity: "medium", title: "new" }] },
+    { at: at(1), score: 92, methodology: SCORING_VERSION + 1, findings: [{ code: "story/memory", severity: "medium", title: "future" }] },
+  ];
+  const d = buildDigest(compatibleRuns(runs), { now });
+  assert.equal(d.runs, 1, "only the stamped current run is comparable");
+  assert.equal(d.score.first, 92);
+});
+
+test("digest: same-methodology runs are still compared", async () => {
+  const { compatibleRuns, SCORING_VERSION } = await import("../src/history.js");
+  const { buildDigest } = await import("../src/digest.js");
+  const now = Date.now();
+  const at = (d) => new Date(now - d * 86400000).toISOString();
+  const runs = [
+    { at: at(2), score: 84, methodology: SCORING_VERSION, findings: [{ code: "story/memory", severity: "medium", title: "old" }] },
+    { at: at(1), score: 92, methodology: SCORING_VERSION, findings: [{ code: "story/memory", severity: "medium", title: "new" }] },
+  ];
+  const d = buildDigest(compatibleRuns(runs), { now });
+  assert.equal(d.runs, 2, "the compatibility filter must not hide comparable runs");
+  assert.equal(d.score.first, 84);
+  assert.equal(d.score.now, 92);
+});
+
+test("newFindings: an unstamped previous run makes nothing 'new'", async () => {
+  const { newFindings } = await import("../src/history.js");
+  const legacy = { at: "2026-11-01T00:00:00Z", score: 84, findings: [{ title: "Old issue" }] };
+  assert.deepEqual(newFindings([{ title: "Brand new" }], [legacy]), [], "no comparable baseline, no new claim");
 });

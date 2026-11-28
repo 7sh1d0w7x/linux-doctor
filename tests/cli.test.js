@@ -740,3 +740,53 @@ test("--exclude-check accepts a category name too", () => {
   const security = JSON.parse(res.stdout).findings.filter((f) => String(f.code).startsWith("security/"));
   assert.deepEqual(security, [], "security checks must not run when the category is excluded");
 });
+
+test("--digest preserves incompatible runs but does not compare or hide them", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ld-digest-legacy-"));
+  const file = join(dir, "history.json");
+  try {
+    writeFileSync(file, JSON.stringify({
+      version: 2,
+      runs: [
+        { at: "2026-11-20T10:00:00Z", score: 60, findings: [{ code: "memory/low", severity: "medium", title: "old" }] },
+        { at: "2026-11-21T10:00:00Z", score: 84, findings: [] },
+      ],
+    }));
+    const res = runEnv({ LINUX_DOCTOR_HISTORY: file, LINUX_DOCTOR_NO_SAVE: "1" }, "--digest");
+    assert.equal(res.status, 0);
+    assert.match(res.stdout, /No runs recorded with the current scoring methodology/);
+    assert.match(res.stdout, /2 older run\(s\) are preserved/);
+    assert.doesNotMatch(res.stdout, /No runs stored yet/, "declaring no history would be false");
+
+    const asJson = runEnv({ LINUX_DOCTOR_HISTORY: file, LINUX_DOCTOR_NO_SAVE: "1" }, "--digest", "--json");
+    assert.equal(asJson.status, 0);
+    const d = JSON.parse(asJson.stdout);
+    assert.equal(d.runs, 0, "--json must stay JSON, not switch to prose");
+    assert.equal(d.incompatibleRuns, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("--history-json keeps raw runs and exposes the comparable subset", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ld-history-json-"));
+  const file = join(dir, "history.json");
+  try {
+    writeFileSync(file, JSON.stringify({
+      version: 2,
+      runs: [
+        { at: "2026-11-20T10:00:00Z", score: 60, findings: [] },
+        { at: "2026-11-21T10:00:00Z", score: 92, methodology: 2, findings: [] },
+      ],
+    }));
+    const res = runEnv({ LINUX_DOCTOR_HISTORY: file, LINUX_DOCTOR_NO_SAVE: "1" }, "--history-json");
+    assert.equal(res.status, 0);
+    const body = JSON.parse(res.stdout);
+    assert.equal(body.runs.length, 2, "raw runs are never deleted from the payload");
+    assert.equal(body.scoringVersion, 2);
+    assert.equal(body.comparableRuns.length, 1, "only the stamped run is plot-comparable");
+    assert.equal(body.comparableRuns[0].score, 92);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

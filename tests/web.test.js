@@ -94,6 +94,7 @@ test("web dashboard serves run history via /api/history", async () => {
     const body = await (await fetch(base + "/api/history")).json();
     assert.equal(body.runs.length, 2);
     assert.equal(body.runs[1].score, 69);
+    assert.deepEqual(body.comparableRuns, [], "unstamped runs are preserved, not plotted");
   } finally {
     server.close();
   }
