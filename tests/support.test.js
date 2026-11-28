@@ -224,3 +224,27 @@ test("buildSupportBundle: a hostname equal to the distro name leaves distro inta
   assert.equal(b.system.distro, "Bazzite 45");
   assert.equal(b.system.atomicVariant, "bazzite");
 });
+
+test("support bundle: warns that tokens and keys are not detected", () => {
+  const b = buildSupportBundle({ system: { distro: "Fedora 44" }, findings: [] });
+  assert.match(b.privacy.warning, /API keys, bearer tokens, passwords/);
+  assert.match(b.privacy.warning, /not detected or removed/);
+  assert.match(supportMessage("/tmp/x.json"), /does NOT detect API keys/);
+});
+
+test("support bundle: the warning does not mean redacting evidence", () => {
+  // The bundle exists to carry evidence; a path and an error line must survive.
+  const b = buildSupportBundle({
+    system: { distro: "Fedora 44" },
+    findings: [{
+      code: "fs/io-errors",
+      severity: "medium",
+      title: "I/O errors",
+      detail: "read error on /var/lib/data at sector 1234",
+      evidence: "kernel: blk_update_request: I/O error, dev sda, sector 1234",
+      fix: null,
+    }],
+  });
+  assert.match(b.findings[0].detail, /\/var\/lib\/data/);
+  assert.match(b.findings[0].evidence, /sector 1234/);
+});

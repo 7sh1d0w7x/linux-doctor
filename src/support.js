@@ -26,6 +26,15 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 export const PRIVACY_EXCLUDED = ["hostname", "username", "ip-address", "mac-address", "serial-number", "file-contents"];
 
 /**
+ * Not every secret has a shape we can recognise. Keys, tokens and passwords
+ * pasted into a log line cannot be told apart from ordinary text without
+ * guessing, and a broad regex that removes them would also remove the evidence
+ * the bundle exists to carry. The bundle says so instead of promising more.
+ */
+export const PRIVACY_WARNING =
+  "API keys, bearer tokens, passwords and credentials that appear in log lines or command output are not detected or removed. Read the file before sharing it.";
+
+/**
  * Names too generic to redact: replacing "user" or "root" everywhere would
  * mangle ordinary prose ("the user closed the app") without protecting anyone.
  * A real hostname or account that happens to collide with one of these was
@@ -197,7 +206,7 @@ export function buildSupportBundle({ system, findings = [], score = null, newCou
     checkErrors: checkErrors.map((e) => ({ check: e.check, error: scrub(e.error, targets) })),
     findings: safeFindings,
     history: tail,
-    privacy: { excluded: PRIVACY_EXCLUDED },
+    privacy: { excluded: PRIVACY_EXCLUDED, warning: PRIVACY_WARNING },
   };
 }
 
@@ -223,6 +232,9 @@ export function supportMessage(path) {
     "",
     "This file contains your distro, findings, and a short history — but no",
     "hostnames, usernames, IP/MAC addresses, or serial numbers.",
+    "",
+    "It does NOT detect API keys, tokens or passwords that appear in log lines",
+    "or command output. Read the file before sharing it.",
     "Attach it to a Linux Doctor forum post, GitHub issue, or support ticket.",
   ].join("\n");
 }
