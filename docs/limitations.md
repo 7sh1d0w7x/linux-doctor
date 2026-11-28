@@ -65,6 +65,8 @@ oldest first within each table.
 | `backup` "tools installed, but nothing is scheduled" on a non-systemd system | the timer list was empty because `systemctl` is absent, not because the backup is unscheduled | it checks the timer tool is present and reports `backup/unknown` instead |
 | `reboot` "No reboot needed" in a container | a container has no kernels of its own, so the empty `/boot` list read as "the running kernel is the newest" | it skips in a container, and stays silent when no kernel list can be read |
 
+| `inotify` reporting 4 watches and 4 instances for one instance with one watch | it counted `dup()`ed descriptors as separate instances, and the comment claimed the number could not be too high | the count is described as an observed estimate, confidence is `low`, severity is capped at medium, and the wording no longer claims a lower bound |
+
 Three more that were fixed before anyone reported them: the webview could come
 up blank where WebKit's DMA-BUF renderer fails, `updates` could claim "up to
 date" when the package manager was actually locked, and an uncorrected memory
@@ -84,6 +86,38 @@ is high now, with its own wording.
 | `apt` "up to date" from an empty package index | a fresh image, or a machine that never ran `apt update`, answers "0 upgraded" with a zero exit status | the check notices the empty index and says it could not determine the state, instead of claiming health |
 | `memory`, `processes`, `ports`, `certs` (and more) staying silent when their tool was missing | `run()` only set `missing` when the shell itself was absent, which never happens — a missing tool exits 127 — so every check that gated a "could not check" skip on `missing` stayed silent | `run()` marks exit 127 as missing, activating the skip findings, and the checks that lacked one gained an explicit skip |
 | `cache` not measuring the Flatpak app caches | it looked at `~/.cache` and Trash only, so `~/.var/app/<id>/cache` was invisible — on a Flatpak-heavy distro the larger half | both are measured and counted toward the same thresholds, and the biggest offenders are named |
+| `inotify` saying "0 watches" when it could not read `/proc` | the scan piped `grep` into `wc`, and a pipeline returns `wc`'s status, so a permission error became a healthy zero | `grep` runs directly, "no match" is distinguished from "could not read", and an unreadable scan is `inotify/skipped`, not silence |
+
+## Inotify usage is an estimate, and whose usage it is depends on credentials
+
+The `inotify` check cannot read the kernel's per-user counters. It counts
+watches and instances from `/proc/<pid>/fdinfo` and `/proc/<pid>/fd`, so:
+
+- a descriptor duplicated with `dup()` or inherited across `fork()` is counted
+  once per descriptor — an overcount;
+- an instance with no watches has no `fdinfo` watch lines, so it is estimated
+  from its `anon_inode:inotify` fd links — also per descriptor;
+- processes hidden by `hidepid`, outside this PID namespace, or inside another
+  user namespace are not visible — an undercount;
+- the kernel charges an instance to `current_euid()` in `current_user_ns()` when
+  it is created, and charges its watches to that same accounting. This check
+  matches the **current** owner of `/proc/<pid>`. A process that changes EUID
+  after creating an instance, or receives one over `SCM_RIGHTS`, can be counted
+  under the wrong user; a setuid process can disappear from its creator's count.
+
+A partial scan is an `inotify/partial` informational finding and costs no score.
+A scan that could see nothing is `inotify/skipped`, never a healthy zero. The
+check never recommends a sysctl change on the strength of the estimate alone.
+
+## What the support bundle does not remove
+
+The support bundle (`--support`) redacts hostnames, the invoking username, IP
+and MAC addresses, home-directory paths, UUIDs and serial numbers. It does
+**not** recognise API keys, bearer tokens, passwords or credentials embedded in
+log lines and command output, and it does not try: a pattern broad enough to
+catch them would also delete the evidence the bundle exists for. The bundle
+carries a `privacy.warning` field saying so, and the CLI prints the same warning.
+Read the file before attaching it anywhere public.
 
 ## How we catch these now
 

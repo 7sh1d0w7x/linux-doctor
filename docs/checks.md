@@ -2,7 +2,7 @@
 
 Every finding `code` is stable — use it for `--ignore-code`, history diffing, and scripting. Generated from `src/checks/index.js` + `tests/codes-registry.test.js`; do not edit by hand.
 
-Total: **55 checks** → **194 codes**.
+Total: **55 checks** → **196 codes**.
 
 | Check | Category | Codes | Severity |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Total: **55 checks** → **194 codes**.
 | `zram` — Swap and zram health | system | `zram/full` (medium)<br>`zram/ok` (info)<br>`zram/skipped` (info)<br>`zram/swappiness` (info) | desktop/laptop/server |
 | `locales` — Locale configuration | system | `locales/broken` (medium) | desktop/laptop/server |
 | `kernel` — Kernel taint flags | system | `kernel/tainted` (info) | desktop/laptop/server |
-| `inotify` — File watcher limits (inotify) | system | `inotify/watches-low` (medium/high)<br>`inotify/instances-low` (medium/high) | desktop/laptop/server |
+| `inotify` — File watcher limits (inotify) | system | `inotify/watches-low` (medium)<br>`inotify/instances-low` (medium)<br>`inotify/skipped` (info)<br>`inotify/partial` (info) | desktop/laptop/server |
 | `max-map-count` — Memory-map limit (vm.max_map_count) | performance | `max-map-count/low` (medium) | desktop/laptop |
 | `fds` — File descriptor pressure | system | `fds/exhausted` (high/medium) | server |
 | `services` — Failed services | software | `services/failed` (medium/high)<br>`services/restart-loop` (high)<br>`services/skipped` (info) | desktop/laptop/server |

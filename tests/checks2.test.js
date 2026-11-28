@@ -11,7 +11,8 @@ import { autologin } from "../src/checks/autologin.js";
 import { fstrim } from "../src/checks/fstrim.js";
 import { kernel } from "../src/checks/kernel.js";
 import { network } from "../src/checks/network.js";
-import { inotify } from "../src/checks/inotify.js";
+import { inotify, PARSERS } from "../src/checks/inotify.js";
+import { score } from "../src/history.js";
 import { gpuErrors } from "../src/checks/gpu-errors.js";
 import { maxMapCount } from "../src/checks/max-map-count.js";
 import { services } from "../src/checks/services.js";
@@ -383,49 +384,163 @@ test("network: a conntrack table at 96% is high", async () => {
 });
 
 // ------------------------------------------------------------------ inotify --
+// The check reports an *observed estimate*: duplicated descriptors inflate it,
+// zero-watch instances are estimated from fd links, and unreadable procfs must
+// never read as healthy. These pin each of those cases.
 
-const LIM = "cat /proc/sys/fs/inotify/max_user_watches 2>/dev/null";
-const LIMI = "cat /proc/sys/fs/inotify/max_user_instances 2>/dev/null";
-const LIMQ = "cat /proc/sys/fs/inotify/max_queued_events 2>/dev/null";
-const USED = "grep -h '^inotify wd:' /proc/[0-9]*/fdinfo/* 2>/dev/null | wc -l";
-const USEDI = "grep -l '^inotify wd:' /proc/[0-9]*/fdinfo/* 2>/dev/null | wc -l";
+function ok(stdout, code = 0) {
+  return { ok: code === 0, code, stdout, stderr: "" };
+}
 
-test("inotify: without the limit files there is nothing to say", async () => {
-  assert.deepEqual(await inotify.run(stubCtx({})), []);
+function inoCtx(opts = {}) {
+  const {
+    max = 1000, maxi = 100, maxq = 16384,
+    watches = "", watched = "", fds = "",
+    watchCode = watches ? 0 : 1, watchedCode = watched ? 0 : 1, fdsCode = fds ? 0 : 1,
+    ps = true, readable = true, timedOut = false,
+  } = opts;
+  return {
+    dist: detectDistro({ id: "fedora" }),
+    thresholds: loadThresholds({}),
+    run: async (cmd) => {
+      if (cmd.includes("command -v find")) return ps ? ok("/usr/bin/find\n") : { ok: false, code: 127, stdout: "" };
+      if (cmd.includes("test -r /proc/self/fdinfo")) return readable ? ok("ok\n") : { ok: false, code: 1, stdout: "" };
+      if (cmd.includes("max_user_watches")) return ok(`${max}\n`);
+      if (cmd.includes("max_user_instances")) return ok(`${maxi}\n`);
+      if (cmd.includes("max_queued_events")) return ok(`${maxq}\n`);
+      if (timedOut) return { ok: false, code: 1, stdout: "", stderr: "", timedOut: true };
+      if (cmd.includes("grep -h '^inotify wd:'")) return { ok: watchCode === 0, code: watchCode, stdout: watches, stderr: "" };
+      if (cmd.includes("grep -l '^inotify wd:'")) return { ok: watchedCode === 0, code: watchedCode, stdout: watched, stderr: "" };
+      if (cmd.includes("ls -l")) return { ok: fdsCode === 0, code: fdsCode, stdout: fds, stderr: "" };
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+}
+
+const wd = (n = 1) => Array.from({ length: n }, () => "inotify wd:1 ino:2 sdev:3 mask:4").join("\n") + (n ? "\n" : "");
+const fdPath = (pid, fd) => `/proc/${pid}/fdinfo/${fd}`;
+
+test("inotify: a healthy machine is silent", async () => {
+  assert.deepEqual(await inotify.run(inoCtx({ watches: wd(100), watched: fdPath(10, 3) + "\n", fds: "[...] anon_inode:inotify\n" })), []);
 });
 
-test("inotify: a healthy machine stays silent", async () => {
-  const findings = await inotify.run(stubCtx({
-    [LIM]: "1000\n", [LIMI]: "100\n", [LIMQ]: "16384\n", [USED]: "100\n", [USEDI]: "10\n",
-  }));
-  assert.deepEqual(findings, []);
+test("inotify: 80% observed is medium with low confidence and no sysctl command", async () => {
+  const f = (await inotify.run(inoCtx({ watches: wd(800), watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n" })))[0];
+  assert.equal(f.code, "inotify/watches-low");
+  assert.equal(f.severity, "medium");
+  assert.equal(f.confidence, "low");
+  assert.match(f.title, /80%/);
+  assert.doesNotMatch(f.fix, /sysctl -w/, "an estimate must not prescribe raising the limit");
+  assert.match(f.detail, /duplicated|inherited/);
 });
 
-test("inotify: watches at 85% are medium, instances stay quiet", async () => {
-  const findings = await inotify.run(stubCtx({
-    [LIM]: "1000\n", [LIMI]: "100\n", [LIMQ]: "16384\n", [USED]: "850\n", [USEDI]: "10\n",
-  }));
-  assert.equal(findings.length, 1);
-  assert.equal(findings[0].code, "inotify/watches-low");
-  assert.equal(findings[0].severity, "medium");
-  assert.match(findings[0].evidence, /max_user_watches=1000 .* in use 850 \(85%\)/);
+test("inotify: an estimate is never graded high, even at 99%", async () => {
+  const f = (await inotify.run(inoCtx({ watches: wd(990), watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n" })))[0];
+  assert.equal(f.severity, "medium", "an approximate count cannot claim exhaustion");
 });
 
-test("inotify: watches at 96% are high", async () => {
-  const findings = await inotify.run(stubCtx({
-    [LIM]: "1000\n", [LIMI]: "100\n", [LIMQ]: "16384\n", [USED]: "960\n", [USEDI]: "10\n",
-  }));
-  assert.equal(findings[0].code, "inotify/watches-low");
-  assert.equal(findings[0].severity, "high");
+test("inotify: four duplicate descriptors count four times, and say so", async () => {
+  // One instance, one watch, four fds (dup) — the audit reproduction.
+  const f = (await inotify.run(inoCtx({ max: 4, watches: wd(4), watched: [1, 2, 3, 4].map((n) => fdPath(10, n)).join("\n") + "\n", fds: "anon_inode:inotify\n".repeat(4) })))[0];
+  assert.equal(f.code, "inotify/watches-low");
+  assert.match(f.title, /4 of 4/);
+  assert.equal(f.confidence, "low");
+  assert.match(f.detail, /descriptor duplicated with dup\(\) or inherited/);
 });
 
-test("inotify: instances at 90% are reported separately", async () => {
-  const findings = await inotify.run(stubCtx({
-    [LIM]: "1000\n", [LIMI]: "100\n", [LIMQ]: "16384\n", [USED]: "100\n", [USEDI]: "90\n",
-  }));
-  assert.equal(findings.length, 1);
-  assert.equal(findings[0].code, "inotify/instances-low");
-  assert.equal(findings[0].severity, "medium");
+test("inotify: two independent instances with wd:1 are not merged", async () => {
+  // Identical watch descriptors from different instances must both count; naive
+  // dedupe by (pid, wd) or content would hide real usage.
+  const f = (await inotify.run(inoCtx({ max: 2, watches: wd(1) + wd(1), watched: fdPath(10, 3) + "\n" + fdPath(11, 3) + "\n", fds: "anon_inode:inotify\n".repeat(2) })))[0];
+  assert.match(f.title, /2 of 2/);
+  assert.match(f.evidence, /observed 2/);
+});
+
+test("inotify: an instance with no watches is counted from fd links", async () => {
+  const f = (await inotify.run(inoCtx({ maxi: 2, watches: "", watched: "", fds: "anon_inode:inotify\n".repeat(2) })))[0];
+  assert.equal(f.code, "inotify/instances-low");
+  assert.match(f.detail, /no watches/);
+  assert.match(f.evidence, /inotify fds 2/);
+});
+
+test("inotify: permission-denied collection is a skip, never a healthy zero", async () => {
+  const denied = "grep: /proc/10/fdinfo/3: Permission denied\n";
+  const f = (await inotify.run(inoCtx({ watches: denied, watched: denied, fds: "ls: cannot access '/proc/10/fd': Permission denied\n", watchCode: 2, watchedCode: 2, fdsCode: 2 })))[0];
+  assert.equal(f.code, "inotify/skipped");
+  assert.equal(f.severity, "info");
+  assert.match(f.detail, /unreadable/);
+});
+
+test("inotify: a partial scan keeps the finding but marks it partial", async () => {
+  const denied = "grep: /proc/10/fdinfo/9: Permission denied\n";
+  const f = (await inotify.run(inoCtx({ max: 1000, watches: wd(900) + denied, watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n", watchCode: 2 })))[0];
+  assert.equal(f.code, "inotify/watches-low");
+  assert.equal(f.severity, "medium");
+  assert.match(f.detail, /unreadable/);
+  assert.match(f.evidence, /partial scan/);
+});
+
+test("inotify: an empty successful observation is silence, not a skip", async () => {
+  assert.deepEqual(await inotify.run(inoCtx({ watches: "", watched: "", fds: "" })), []);
+});
+
+test("inotify: a timed-out scan is a skip", async () => {
+  const f = (await inotify.run(inoCtx({ timedOut: true })))[0];
+  assert.equal(f.code, "inotify/skipped");
+  assert.match(f.detail, /timed out/);
+});
+
+test("inotify: no find or no readable procfs is a skip, not zero usage", async () => {
+  assert.equal((await inotify.run(inoCtx({ ps: false })))[0].code, "inotify/skipped");
+  assert.equal((await inotify.run(inoCtx({ readable: false })))[0].code, "inotify/skipped");
+});
+
+test("inotify: below the threshold there is no finding", async () => {
+  assert.deepEqual(await inotify.run(inoCtx({ watches: wd(799), watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n" })), []);
+});
+
+test("inotify: partial visibility below the threshold is info, not silence", async () => {
+  const denied = "grep: /proc/10/fdinfo/9: Permission denied\n";
+  const f = (await inotify.run(inoCtx({ max: 1000, watches: wd(100) + denied, watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n", watchCode: 2 })))[0];
+  assert.equal(f.code, "inotify/partial");
+  assert.equal(f.severity, "info", "limited permissions must not cost score");
+  assert.equal(score([f]), 100, "an info finding is free");
+  assert.match(f.detail, /incomplete/);
+});
+
+test("inotify: a race during the scan is not a partial observation", async () => {
+  // A process that exits between the glob and the read is normal; it must not
+  // produce a permanent info finding on a healthy machine.
+  const race = "grep: /proc/99/fdinfo/3: No such file or directory\n";
+  assert.deepEqual(await inotify.run(inoCtx({ max: 1000, watches: wd(10) + race, watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n", watchCode: 2 })), []);
+});
+
+test("inotify: zero-watch descriptors are not double-counted", async () => {
+  // 5 inotify fds, 2 of them watched → 5 instances, 3 without watches. The
+  // estimate must not add watched + all fds.
+  const f = (await inotify.run(inoCtx({ maxi: 5, watches: wd(2), watched: fdPath(10, 3) + "\n" + fdPath(11, 3) + "\n", fds: "anon_inode:inotify\n".repeat(5) })))[0];
+  assert.equal(f.code, "inotify/instances-low");
+  assert.match(f.evidence, /observed 5 /);
+  assert.match(f.detail, /3 of them/);
+});
+
+test("inotify: enumeration is numeric EUID, never a username", async () => {
+  const cmds = [];
+  const ctx = inoCtx({ max: 1000, watches: wd(10), watched: fdPath(10, 3) + "\n", fds: "anon_inode:inotify\n" });
+  const inner = ctx.run;
+  ctx.run = async (cmd) => { cmds.push(cmd); return inner(cmd); };
+  await inotify.run(ctx);
+  assert.ok(cmds.some((c) => c.includes('find /proc') && c.includes('-user "$(id -u)"')), "numeric effective UID");
+  assert.ok(!cmds.some((c) => c.includes("id -un")), "a truncated username must never decide visibility");
+});
+
+test("inotify: the parsers count what they claim, and nothing else", () => {
+  const mixed = "inotify wd:1 ino:2\ninotify wd:2 ino:3\n/proc/10/fdinfo/3\n/proc/11/fdinfo/4\nanon_inode:inotify\ngrep: /proc/9/fdinfo/1: Permission denied\nls: cannot access '/proc/9/fd/1': No such file or directory\n";
+  assert.equal(PARSERS.watches(mixed), 2);
+  assert.equal(PARSERS.watchedFds(mixed), 2);
+  assert.equal(PARSERS.inotifyFds(mixed), 1);
+  assert.equal(PARSERS.denied(mixed), 1);
+  assert.equal(PARSERS.races(mixed), 1);
 });
 
 // --------------------------------------------------------------- gpu errors --
