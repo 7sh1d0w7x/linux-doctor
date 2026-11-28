@@ -125,8 +125,9 @@ async function load({ saveHistory = false } = {}) {
     const first = await fetchReport({ refresh: true, save: saveHistory });
     render(first);
     if (saveHistory) showToast("\u2713 Run recorded in history");
-    // Fire and forget: a failed version check must never affect the report.
-    showUpdateIndicator(first && first.version).catch(() => {});
+    // Opt-in only: setUpdateVersion always runs, the network call does not
+    // unless the user turned the automatic check on. Fire and forget.
+    maybeAutoCheck(first && first.version).catch(() => {});
   } catch (err) {
     status.className = "status warn";
     status.innerHTML = "";
@@ -328,6 +329,9 @@ if (densityBtn) {
 setupWideMode();
 setupDetailPane();
 if (STATIC_DATA) {
+  // Static exports get the version for the manual "Check for updates" command,
+  // but never start the automatic request: this path makes no network call.
+  if (typeof setUpdateVersion === "function") setUpdateVersion(STATIC_DATA.version);
   render(STATIC_DATA);
   const rerun = $("#rerun");
   if (rerun) { rerun.disabled = true; rerun.title = "Static report \u2014 regenerate with linux-doctor --html <path>"; }

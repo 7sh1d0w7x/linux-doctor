@@ -19,10 +19,16 @@ commands are never executed at all. The catalog lives in `src/fix.js`, and a
 finding's free-text `fix` is never run.
 
 **It does not phone home.** No telemetry, no analytics, no background pings. The
-only outbound paths are features you configure yourself (`--push`, `--alert`,
+outbound paths are features you configure yourself (`--push`, `--alert`,
 `--heartbeat`, `--ai`), they refuse private/LAN endpoints unless you pass
 `--allow-private-endpoint`, and a check cannot reach them at all:
 `tests/doctrine.test.js` fails if `src/checks/` imports an egress module.
+
+The dashboard can ask GitHub whether a newer release exists. That request is
+**off by default** and only happens if you turn it on (command palette →
+"Check for updates automatically") or run "Check for updates" yourself. It sends
+no findings and no machine identifiers — only the HTTP request. Static `--html`
+exports never make it.
 
 **It is not a monitor, an antivirus, or a cleaner.** No real-time metrics, no
 background daemon unless you run the Pro agent, no rootkit scanning, no clearing

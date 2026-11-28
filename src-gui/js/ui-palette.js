@@ -27,6 +27,8 @@ function paletteCommands() {
   cmds.push({ group: "Actions", label: "Open the all-checks matrix", run: () => $("#checksmatrixbtn")?.click() });
   cmds.push({ group: "Actions", label: "Edit thresholds", run: () => $("#threshbtn")?.click() });
   cmds.push({ group: "Actions", label: "Export report", run: () => $("#export-trigger")?.click() });
+  cmds.push({ group: "Actions", label: "Check for updates", run: () => manualUpdateCheck() });
+  cmds.push({ group: "Settings", label: (autoUpdateEnabled() ? "\u2713 " : "") + "Check for updates automatically", run: () => toggleAutoUpdateCheck() });
   cmds.push({ group: "Actions", label: "Keyboard shortcuts", run: () => openHelp() });
 
   const findings = (typeof lastReportData !== "undefined" && lastReportData && lastReportData.findings) || [];
