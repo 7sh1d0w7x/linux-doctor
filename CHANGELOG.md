@@ -4,7 +4,49 @@ All notable changes to Linux Doctor are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versioning follows
 [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.9.1] - 2026-11-28
+
+### Fixed
+
+- **The inotify check no longer reports a healthy zero when it could not look.**
+  The scan piped `grep` into `wc`, so a permission error became "0 watches". It
+  now runs grep directly, distinguishes "no match" from "could not read",
+  separates expected process-exit races from blocked entries, and emits
+  `inotify/skipped` when the observation is unavailable.
+- **The inotify number is an observed estimate, not the kernel's counter.**
+  Duplicated or inherited descriptors are counted more than once — a measured
+  reproduction showed one instance with one watch reported as four of each. The
+  estimate is now described as such, confidence is `low`, severity is capped at
+  medium, and the fix no longer tells anyone to raise a kernel limit on the
+  strength of the estimate alone.
+- **Instances with no watches are counted** from their `anon_inode:inotify` fd
+  links instead of disappearing from the total.
+- **The measurement is scoped to the invoking user's numeric effective UID**,
+  matching the kernel's per-UID accounting, and works on BusyBox (`ps -u` was a
+  procps-ism). Credential changes, transferred descriptors and user namespaces
+  are documented limitations; the check does not claim exact kernel accounting.
+- **The dashboard's update check is opt-in.** It was an automatic request to the
+  GitHub API on every load, contradicting the doctrine that the only outbound
+  paths are ones the user configures. It is now off by default, enabled from the
+  command palette, with a manual "Check for updates" command. Static `--html`
+  exports never call it automatically.
+
+### Added
+
+- `inotify/skipped` — an explicit "could not measure" state — and
+  `inotify/partial`, an informational finding when permissions make the scan
+  incomplete. Neither costs score.
+- The support bundle carries `privacy.warning` and the CLI prints it: API keys,
+  tokens and passwords in log lines are **not** detected or removed.
+- History runs carry a scoring-methodology stamp; comparisons, the score trend
+  and `--digest` ignore runs from another methodology, so a scoring change cannot
+  read as a system improvement.
+
+### Docs
+
+- Plugins are documented as trusted, in-process code with the user's privileges.
+- Doctrine names the opt-in update check and what it sends.
+- Limitations explain what the inotify estimate cannot see and why.
 
 ## [0.9.0] - 2026-11-25
 
