@@ -90,7 +90,9 @@ in the same config file:
 ```
 
 Every key is optional; unset keys keep the defaults. A server on a small disk
-might set `diskFullPct: 80`, a 4 GB laptop `memWarnRatio: 0.3`.
+might set `diskFullPct: 80`, a 4 GB laptop `memWarnRatio: 0.3`. The inotify
+count is an observed estimate, not the kernel's counter, so it never grades
+above medium; `inotifyHighRatio` is no longer used.
 
 ## Plugins (custom checks)
 
@@ -112,6 +114,12 @@ export default {
   },
 };
 ```
+
+**Plugins are trusted code.** They are imported into the Linux Doctor process
+and run with its privileges (your user, your filesystem access) — the same as a
+script you run yourself. They are not sandboxed, there is no capability
+restriction, and a plugin can do anything the CLI can. Only install plugins you
+would run directly.
 
 Plugins show up in `--list`, are gated by `appliesTo` like built-ins, and are
 runnable with `--check example`. A broken or id-colliding plugin is skipped
