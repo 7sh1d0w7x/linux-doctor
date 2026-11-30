@@ -38,10 +38,13 @@ Produces a single, shareable file for bug reports: system facts
 (the last 5 runs — scores and counts only, never their finding text). It is
 **privacy-scrubbed** — IP addresses and `/home/<user>` paths are redacted
 from every field before anything is written, the machine's hostname and
-username are excluded entirely, and the bundle lists exactly what it left
-out under `privacy.excluded`, so you can attach it to an issue without
-leaking your network or home directory. It contains no config file (which
-may hold a license key) and no secrets.
+username are excluded entirely, and high-confidence credentials (auth headers,
+URL passwords, private-key blocks, common token formats, labelled `KEY=value`
+secrets) are replaced with a placeholder. The bundle lists exactly what it left
+out under `privacy.excluded`, so you can attach it to an issue without leaking
+your network, home directory, or the usual API tokens. It contains no config
+file (which may hold a license key). This is not a guarantee: a secret with no
+recognizable shape can still survive, so read the file before sharing it.
 
 ## AI summary (optional)
 

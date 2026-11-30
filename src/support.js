@@ -2,14 +2,18 @@
 /**
  * Support bundle — a single, privacy-safe JSON file a user can attach to a
  * forum post, GitHub issue, or support ticket when asking for help. It is the
- * read-only mirror of a normal run plus a short history tail, with no secrets.
+ * read-only mirror of a normal run plus a short history tail, with
+ * high-confidence credentials redacted.
  *
  * What is deliberately excluded (see PRIVACY_EXCLUDED): hostnames, usernames,
  * IP/MAC addresses, hardware serial numbers, and file contents. The `system`
  * block only ever carries the normalized, already-public distro fields, and
  * any IPv4/IPv6 literal in finding text is redacted before the bundle is
  * written. IPs in `evidence`/`detail` are occasionally useful for debugging but
- * are never worth leaking — redact first, ask later.
+ * are never worth leaking — redact first, ask later. Credentials with a
+ * recognizable shape (auth headers, URL userinfo, private-key blocks, common
+ * token prefixes, labelled KEY=value assignments) are redacted too; an
+ * unlabelled secret can still survive, which `privacy.warning` says out loud.
  *
  * Zero dependencies: plain node:fs + the package version. Writing is atomic
  * (temp file + rename) so a crash mid-write never leaves a half-written bundle.
@@ -26,13 +30,13 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 export const PRIVACY_EXCLUDED = ["hostname", "username", "ip-address", "mac-address", "serial-number", "file-contents"];
 
 /**
- * Not every secret has a shape we can recognise. Keys, tokens and passwords
- * pasted into a log line cannot be told apart from ordinary text without
- * guessing, and a broad regex that removes them would also remove the evidence
- * the bundle exists to carry. The bundle says so instead of promising more.
+ * No pattern list can recognise a secret that has no shape: an unlabelled
+ * password in a sentence, a token split across lines, or a credential in a
+ * format we do not know. The bundle redacts what it can prove and says what it
+ * cannot, instead of promising complete protection.
  */
 export const PRIVACY_WARNING =
-  "API keys, bearer tokens, passwords and credentials that appear in log lines or command output are not detected or removed. Read the file before sharing it.";
+  "High-confidence credentials are redacted automatically: Authorization and Cookie headers, URL userinfo, private-key blocks, common API-token prefixes, and labelled KEY=value secrets. A secret without a recognizable shape can still survive. Read the file before sharing it.";
 
 /**
  * Names too generic to redact: replacing "user" or "root" everywhere would
@@ -87,10 +91,85 @@ function applyTargets(text, targets) {
 /** Number of past runs included in the bundle's `history` tail (codes only). */
 export const BUNDLE_HISTORY_LIMIT = 5;
 
+/**
+ * High-confidence credential shapes. These are deliberately narrow: the bundle
+ * must keep enough evidence to be useful, so only values that are labelled as
+ * secrets, use a well-known token prefix, or appear in an auth header or URL
+ * userinfo are removed. A secret with no recognizable shape can still survive;
+ * see PRIVACY_WARNING.
+ */
+const SECRET_NAME =
+  "[A-Za-z0-9_.-]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CLIENT[_-]?SECRET|AUTH[_-]?TOKEN|CONNECTION[_-]?STRING|SIGNING[_-]?KEY|ENCRYPTION[_-]?KEY|MYSQL_PWD|REDISCLI_AUTH|DOCKER_AUTH_CONFIG)[A-Za-z0-9_.-]*";
+const SECRET_NAME_ONLY =
+  "(?:PASSWORD|PASSWD|SECRET|TOKEN|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CLIENT[_-]?SECRET|AUTH[_-]?TOKEN|CONNECTION[_-]?STRING|SIGNING[_-]?KEY|ENCRYPTION[_-]?KEY|MYSQL_PWD|REDISCLI_AUTH|DOCKER_AUTH_CONFIG)";
+const SECRET_PLACEHOLDER = "<secret-redacted>";
+const PRIVATE_KEY_BLOCK_RE = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/g;
+const PRIVATE_KEY_OPEN_RE = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*/g;
+const JSON_HEADER_RE = /(["'](?:proxy-)?(?:authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|private-token|x-amz-security-token)["']\s*:\s*)(["'])[^"']*\2/gi;
+const AUTH_HEADER_RE = /\b((?:proxy-)?authorization\s*:\s*)([^\r\n]*)/gi;
+const COOKIE_HEADER_RE = /\b((?:set-)?cookie\s*:\s*)[^\r\n]*/gi;
+const SENSITIVE_HEADER_RE = /\b((?:x-)?(?:api[-_]?key|auth[-_]?token|access[-_]?token|private-token|x-amz-security-token)\s*:\s*)[^\r\n]*/gi;
+const BEARER_RE = /\b(Bearer\s+)[A-Za-z0-9._~+\/=-]{8,}/gi;
+const URL_PASSWORD_RE = /\b([a-z][a-z0-9+.-]*:\/\/)[^\/\s@:]*:[^\/\s@]+@/gi;
+const URL_LONG_USER_RE = /\b([a-z][a-z0-9+.-]*:\/\/)[^\/\s@]{16,}@/gi;
+const QUOTED_ASSIGN_RE = new RegExp(`"([^"\\r\\n]*${SECRET_NAME_ONLY}[^"\\r\\n]*)"(\\s*[:=]\\s*)"[^"\\r\\n]*"`, "gi");
+const SINGLE_QUOTED_ASSIGN_RE = new RegExp(`'([^'\\r\\n]*${SECRET_NAME_ONLY}[^'\\r\\n]*)'(\\s*[:=]\\s*)'[^'\\r\\n]*'`, "gi");
+const ASSIGN_RE = new RegExp(`\\b(${SECRET_NAME})(\\s*[:=]\\s*)([^\\s&,;]+)`, "gi");
+const CLI_SECRET_RE = /(^|[\s"'`])(--?(?:password|passwd|token|api[-_]?key|secret|auth[-_]?token|access[-_]?key|private[-_]?key)(?:\s*=\s*|\s+))("[^"]*"|'[^']*'|\S+)/gi;
+const TOKEN_SHAPES = [
+  /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,
+  /\bglpat-[A-Za-z0-9_-]{20,}\b/g,
+  /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g,
+  /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g,
+  /\bsk-[A-Za-z0-9_-]{20,}\b/g,
+  /\bAIza[0-9A-Za-z_-]{35}\b/g,
+  /\bnpm_[A-Za-z0-9]{36}\b/g,
+  /\bdckr_pat_[A-Za-z0-9_-]{20,}\b/g,
+  /\bhf_[A-Za-z0-9]{30,}\b/g,
+  /\bAGE-SECRET-KEY-1[0-9A-Z]{50,}\b/g,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
+  /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,
+];
+
+/**
+ * Remove credentials whose shape is recognizable without guessing. Returns the
+ * text with the surrounding labels kept, so an evidence line still says which
+ * header/key failed while the value itself is gone.
+ */
+export function scrubSecrets(text) {
+  if (!text) return text;
+  let out = String(text);
+  out = out.replace(PRIVATE_KEY_BLOCK_RE, "<private-key-redacted>");
+  out = out.replace(PRIVATE_KEY_OPEN_RE, "<private-key-redacted>");
+  out = out.replace(JSON_HEADER_RE, "$1$2<secret-redacted>$2");
+  out = out.replace(AUTH_HEADER_RE, (m, prefix, value) => {
+    const scheme = /^(bearer|basic|token|digest|negotiate)\s+/i.exec(value);
+    return prefix + (scheme ? scheme[0] : "") + SECRET_PLACEHOLDER;
+  });
+  out = out.replace(COOKIE_HEADER_RE, "$1" + SECRET_PLACEHOLDER);
+  out = out.replace(SENSITIVE_HEADER_RE, "$1" + SECRET_PLACEHOLDER);
+  out = out.replace(BEARER_RE, "$1" + SECRET_PLACEHOLDER);
+  out = out.replace(URL_PASSWORD_RE, "$1<credentials-redacted>@");
+  out = out.replace(URL_LONG_USER_RE, "$1<credentials-redacted>@");
+  out = out.replace(QUOTED_ASSIGN_RE, `"$1"$2"` + SECRET_PLACEHOLDER + `"`);
+  out = out.replace(SINGLE_QUOTED_ASSIGN_RE, `'$1'$2'` + SECRET_PLACEHOLDER + `'`);
+  out = out.replace(ASSIGN_RE, (m, key, sep, value) => {
+    if (/^(?:null|undefined|true|false|<[^>]+>)$/i.test(value)) return m;
+    return key + sep + SECRET_PLACEHOLDER;
+  });
+  out = out.replace(CLI_SECRET_RE, "$1$2" + SECRET_PLACEHOLDER);
+  for (const re of TOKEN_SHAPES) out = out.replace(re, SECRET_PLACEHOLDER);
+  return out;
+}
+
 /** Redact IPv4 and IPv6 literals so a bundle never leaks a network address. */
 export function scrub(text, targets = null) {
   if (!text) return text;
-  const out = String(text)
+  const out = scrubSecrets(text)
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid-redacted>")
+    .replace(/\b[0-9a-f]{2}(?:-[0-9a-f]{2}){5}\b/gi, "<mac-redacted>")
+    .replace(/\b(serial(?:\s+number)?\s*[:=]\s*)\S+/gi, "$1<serial-redacted>")
     .replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?\b/g, "<ip-redacted>")
     // IPv6, linear by construction. The old (?:[0-9A-Fa-f]{0,4}:){2,} shape
     // allowed empty groups, so a colon run backtracked quadratically and a
@@ -188,7 +267,7 @@ export function buildSupportBundle({ system, findings = [], score = null, newCou
     score: r.score,
     counts: r.counts,
   }));
-  return {
+  const bundle = {
     schemaVersion: 1,
     tool: "linux-doctor",
     kind: "support-bundle",
@@ -208,6 +287,10 @@ export function buildSupportBundle({ system, findings = [], score = null, newCou
     history: tail,
     privacy: { excluded: PRIVACY_EXCLUDED, warning: PRIVACY_WARNING },
   };
+  // Belt and braces: the fields above are scrubbed where they are built, but a
+  // final deep pass also covers system facts, the history tail, check ids and
+  // any field a later change adds. scrub() is idempotent.
+  return scrubDeep(bundle, targets);
 }
 
 /** A timestamped default file name, written to `dir` (default cwd). */
@@ -233,8 +316,10 @@ export function supportMessage(path) {
     "This file contains your distro, findings, and a short history — but no",
     "hostnames, usernames, IP/MAC addresses, or serial numbers.",
     "",
-    "It does NOT detect API keys, tokens or passwords that appear in log lines",
-    "or command output. Read the file before sharing it.",
+    "High-confidence credentials are also redacted (auth headers, URL",
+    "passwords, private keys, common token formats, labelled KEY=value",
+    "secrets), but a secret without a recognizable shape can still survive.",
+    "Read the file before sharing it.",
     "Attach it to a Linux Doctor forum post, GitHub issue, or support ticket.",
   ].join("\n");
 }

@@ -225,11 +225,11 @@ test("buildSupportBundle: a hostname equal to the distro name leaves distro inta
   assert.equal(b.system.atomicVariant, "bazzite");
 });
 
-test("support bundle: warns that tokens and keys are not detected", () => {
+test("support bundle: warns that unshaped secrets can still survive", () => {
   const b = buildSupportBundle({ system: { distro: "Fedora 44" }, findings: [] });
-  assert.match(b.privacy.warning, /API keys, bearer tokens, passwords/);
-  assert.match(b.privacy.warning, /not detected or removed/);
-  assert.match(supportMessage("/tmp/x.json"), /does NOT detect API keys/);
+  assert.match(b.privacy.warning, /High-confidence credentials are redacted/);
+  assert.match(b.privacy.warning, /without a recognizable shape can still survive/);
+  assert.match(supportMessage("/tmp/x.json"), /without a recognizable shape can still survive/);
 });
 
 test("support bundle: the warning does not mean redacting evidence", () => {
@@ -247,4 +247,137 @@ test("support bundle: the warning does not mean redacting evidence", () => {
   });
   assert.match(b.findings[0].detail, /\/var\/lib\/data/);
   assert.match(b.findings[0].evidence, /sector 1234/);
+});
+
+// ---- credentials ---------------------------------------------------------
+// Synthetic values only. A regression here means a share-ready file spoiled
+// the reason it exists: the reader can see which header/key failed, not its
+// value.
+
+test("scrub: Authorization and Cookie headers keep the label, lose the value", () => {
+  assert.equal(
+    scrub("Authorization: Bearer SYNTHETIC_BEARER_TOKEN_1234567890"),
+    "Authorization: Bearer <secret-redacted>",
+  );
+  assert.equal(
+    scrub("authorization: Basic U1lOVEhFVElDX1VTRVI6U1lOVEhFVElDX1BBU1M="),
+    "authorization: Basic <secret-redacted>",
+  );
+  assert.equal(
+    scrub("X-Api-Key: SYNTHETIC_HEADER_API_KEY"),
+    "X-Api-Key: <secret-redacted>",
+  );
+  assert.equal(
+    scrub("Cookie: session=SYNTHETIC_SESSION_VALUE; theme=dark"),
+    "Cookie: <secret-redacted>",
+  );
+  assert.equal(
+    scrub('{"Authorization":"Basic U1lOVEhFVElDX1VTRVI6U1lOVEhFVElDX1BBU1M=","Cookie":"session=SYNTHETIC"}'),
+    '{"Authorization":"<secret-redacted>","Cookie":"<secret-redacted>"}',
+  );
+});
+
+test("scrub: URL userinfo and query credentials are redacted, host and path stay", () => {
+  assert.equal(
+    scrub("fetch https://synthetic-user:SYNTHETIC_PASSWORD_123@example.invalid/path"),
+    "fetch https://<credentials-redacted>@example.invalid/path",
+  );
+  assert.equal(
+    scrub("GET https://example.invalid/api?token=SYNTHETIC_QUERY_TOKEN&api_key=SYNTHETIC_API_KEY_123"),
+    "GET https://example.invalid/api?token=<secret-redacted>&api_key=<secret-redacted>",
+  );
+  // A bare username in a git URL is not a credential and must stay useful.
+  assert.equal(scrub("git@github.com:org/repo.git"), "git@github.com:org/repo.git");
+  assert.equal(scrub("ssh://git@github.com/org/repo"), "ssh://git@github.com/org/repo");
+});
+
+test("scrub: labelled env, JSON, CLI and private-key values are redacted", () => {
+  assert.equal(scrub("GITHUB_TOKEN=SYNTHETIC_GITHUB_TOKEN"), "GITHUB_TOKEN=<secret-redacted>");
+  assert.equal(scrub("AWS_SECRET_ACCESS_KEY=SYNTHETIC_AWS_SECRET"), "AWS_SECRET_ACCESS_KEY=<secret-redacted>");
+  assert.equal(scrub("MYSQL_PWD=SYNTHETIC_MYSQL_PASSWORD"), "MYSQL_PWD=<secret-redacted>");
+  assert.equal(scrub("password=SYNTHETIC_PASSWORD_987654321"), "password=<secret-redacted>");
+  assert.equal(
+    scrub('{"password":"SYNTHETICJSONPASSWORD"}'),
+    '{"password":"<secret-redacted>"}',
+  );
+  assert.equal(scrub("--password SYNTHETIC_CLI_PASSWORD"), "--password <secret-redacted>");
+  assert.equal(
+    scrub("-----BEGIN OPENSSH PRIVATE KEY-----\nSYNTHETICKEYMATERIAL\n-----END OPENSSH PRIVATE KEY-----"),
+    "<private-key-redacted>",
+  );
+  // A truncated block must not leave the key material behind.
+  assert.equal(
+    scrub("-----BEGIN RSA PRIVATE KEY-----\nSYNTHETICKEYMATERIAL"),
+    "<private-key-redacted>",
+  );
+});
+
+test("scrub: common token prefixes are redacted even without a label", () => {
+  const secrets = [
+    "ghp_" + "S".repeat(36),
+    "github_pat_" + "S".repeat(30),
+    "glpat-" + "S".repeat(24),
+    "xoxb-" + "S".repeat(18),
+    "sk_live_" + "S".repeat(20),
+    "sk-" + "S".repeat(24),
+    "AIza" + "S".repeat(35),
+    "npm_" + "S".repeat(36),
+    "eyJ" + "S".repeat(10) + "." + "S".repeat(10) + "." + "S".repeat(10),
+    "AKIA" + "S".repeat(16),
+  ];
+  for (const secret of secrets) {
+    const out = scrub("credential " + secret + " end");
+    assert.ok(!out.includes(secret), `token shape leaked: ${secret.slice(0, 8)}…`);
+    assert.match(out, /<secret-redacted>/);
+  }
+});
+
+test("scrub: benign diagnostic text is not mistaken for a secret", () => {
+  for (const text of [
+    "password authentication failed for user root",
+    "token bucket exhausted",
+    "git@github.com:org/repo.git",
+    "std::vector<int> and ports 443:8443",
+    "time 12:34:56 and kernel 6.8.0",
+    "read error on /var/lib/data at sector 1234",
+  ]) {
+    assert.equal(scrub(text), text);
+  }
+});
+
+test("scrub: credential redaction is idempotent", () => {
+  const once = scrub("Authorization: Bearer SYNTHETIC_BEARER_TOKEN_1234567890 token=SYNTHETIC_QUERY");
+  assert.equal(scrub(once), once);
+});
+
+test("buildSupportBundle: secrets in nested fields, diff and checkErrors are redacted", () => {
+  const secret = "SYNTHETIC_NESTED_SECRET_1234567890";
+  const b = buildSupportBundle({
+    system: { distro: "Fedora 44", family: "fedora" },
+    findings: [{
+      code: "synthetic/leak",
+      severity: "medium",
+      title: "Authorization: Bearer " + secret,
+      detail: "https://user:" + secret + "@example.invalid/x",
+      evidence: "password=" + secret,
+      fix: "--token " + secret,
+      custom: { nested: ["api_key=" + secret] },
+    }],
+    diffSinceLast: { added: [{ code: "a/b", severity: "high", title: "token=" + secret }], fixed: [], unchanged: 0 },
+    checkErrors: [{ check: "x", error: "failed with GITHUB_TOKEN=" + secret }],
+  });
+  const json = JSON.stringify(b);
+  assert.ok(!json.includes(secret), "no synthetic secret may survive anywhere in the bundle");
+  assert.match(json, /<secret-redacted>/);
+  assert.match(json, /<credentials-redacted>/);
+});
+
+test("scrub: UUIDs, hyphenated MACs and labelled serials are identifiers too", () => {
+  assert.equal(
+    scrub("disk /dev/disk/by-uuid/123e4567-e89b-12d3-a456-426614174000"),
+    "disk /dev/disk/by-uuid/<uuid-redacted>",
+  );
+  assert.equal(scrub("mac aa-bb-cc-dd-ee-ff up"), "mac <mac-redacted> up");
+  assert.equal(scrub("serial=SYNTHETIC-SERIAL-123"), "serial=<serial-redacted>");
+  assert.equal(scrub("Serial Number: SYNTHETIC-SERIAL-123"), "Serial Number: <serial-redacted>");
 });

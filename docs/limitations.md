@@ -109,15 +109,32 @@ A partial scan is an `inotify/partial` informational finding and costs no score.
 A scan that could see nothing is `inotify/skipped`, never a healthy zero. The
 check never recommends a sysctl change on the strength of the estimate alone.
 
-## What the support bundle does not remove
+## What the support bundle redacts, and what it cannot
 
 The support bundle (`--support`) redacts hostnames, the invoking username, IP
-and MAC addresses, home-directory paths, UUIDs and serial numbers. It does
-**not** recognise API keys, bearer tokens, passwords or credentials embedded in
-log lines and command output, and it does not try: a pattern broad enough to
-catch them would also delete the evidence the bundle exists for. The bundle
-carries a `privacy.warning` field saying so, and the CLI prints the same warning.
-Read the file before attaching it anywhere public.
+and MAC addresses, home-directory paths, UUIDs and serial numbers. It also
+redacts **high-confidence credentials** with a recognizable shape:
+
+- `Authorization`, `Proxy-Authorization`, `Cookie`/`Set-Cookie` and common
+  `X-Api-Key`/`X-Auth-Token` header values;
+- URL userinfo with a password (`https://user:pass@host`) and long token-like
+  userinfo;
+- `PEM`/`OpenSSH` private-key blocks;
+- labelled secrets such as `PASSWORD=…`, `GITHUB_TOKEN=…`,
+  `AWS_SECRET_ACCESS_KEY=…`, JSON/YAML `"password": "…"` and `--password …`;
+- well-known token prefixes (GitHub, GitLab, Slack, Stripe/OpenAI, Google, npm,
+  Docker, Hugging Face, age) and JWT-shaped strings.
+
+The labels stay, the values become `<secret-redacted>`,
+`<credentials-redacted>` or `<private-key-redacted>`, so an evidence line still
+says which header or key failed.
+
+This is **not complete protection**. A secret with no recognizable shape can
+survive: an unlabelled password in prose, a value split across lines, a
+credential in an unfamiliar format, a secret inside a binary blob, or a token
+that does not use one of the known prefixes. The bundle carries a
+`privacy.warning` field saying so, and the CLI prints the same warning. Read the
+file before attaching it anywhere public.
 
 ## How we catch these now
 
