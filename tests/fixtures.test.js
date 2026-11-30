@@ -27,6 +27,12 @@ import { loadThresholds } from "../src/thresholds.js";
 import { cassetteRun } from "../src/record.js";
 import { compareFindings } from "../scripts/baseline-lib.mjs";
 
+// Fixture replay must use the captured commands. Without this, a fresh
+// developer cache can answer for `updates` and the fixture silently stops
+// testing the recorded rpm-ostree output.
+process.env.LINUX_DOCTOR_UPDATES_TTL_MS = "0";
+process.env.LINUX_DOCTOR_PACKAGES_TTL_MS = "0";
+
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 function loadFixture(file) {
@@ -68,6 +74,27 @@ for (const file of files) {
         report.findings.some((f) => f.code === "story/services"),
         `${file}: services/failed + timers/broken must fold into story/services`,
       );
+    }
+
+    // Bazzite 45 is the immutable/layered-package case: a staged deployment,
+    // fwupd 2.x's no-update listing, Flatpak updates, and a clean systemd
+    // state. These assertions keep the replay from being satisfied by the
+    // developer's cache or by silently skipping a check.
+    if (file.startsWith("bazzite-45")) {
+      const codes = new Set(report.findings.map((f) => f.code));
+      assert.ok(codes.has("updates/none"), `${file}: the recorded rpm-ostree check must be parsed, not answered from cache`);
+      assert.ok(codes.has("firmware/none"), `${file}: fwupd 2.x no-update output must be recognized`);
+      const staged = report.findings.find((f) => f.code === "ostree/staged");
+      assert.ok(staged, `${file}: the staged rpm-ostree deployment must be detected`);
+      assert.match(staged.title, /new deployment/i, `${file}: a same-version staged deployment is not an image update`);
+      assert.ok(codes.has("flatpak/pending"), `${file}: the 12 pending Flatpak updates must be counted`);
+      assert.ok(
+        report.skippedChecks.some((s) => s.id === "reboot"),
+        `${file}: reboot must be skipped on an atomic system, not guessed from /boot`,
+      );
+      assert.ok(!codes.has("disk/full") && !codes.has("inodes/full"), `${file}: composefs/ostree root must not be treated as a full filesystem`);
+      assert.ok(!codes.has("packages/broken"), `${file}: layered packages must not imply a broken package database`);
+      assert.ok(!codes.has("services/failed"), `${file}: a clean systemd state must not invent a failed service`);
     }
 
     const { never, unexpected, unjustified, stale } = compareFindings(report.findings, fixture.expected);
