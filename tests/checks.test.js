@@ -2642,3 +2642,37 @@ test("inodes: an unusable df -i is an explicit skip, not silence", async () => {
   assert.equal(findings[0].code, "inodes/skipped");
   assert.equal(findings[0].severity, "info");
 });
+
+test("firmware: fwupd 2.x no-update listing is informational", async () => {
+  const ctx = stubCtx({
+    "command -v fwupdmgr 2>/dev/null": "/usr/bin/fwupdmgr\n",
+    "systemctl is-active fwupd 2>/dev/null": "active\n",
+    "fwupdmgr get-updates 2>/dev/null": [
+      "Devices with no available firmware updates:",
+      " • Synthetic Device",
+      "Devices with the latest available firmware version:",
+      " • Synthetic UEFI dbx",
+    ].join("\n"),
+  });
+  const findings = await firmware.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "firmware/none");
+  assert.equal(findings[0].severity, "info");
+});
+
+test("firmware: a pending device wins over the no-update header", async () => {
+  const ctx = stubCtx({
+    "command -v fwupdmgr 2>/dev/null": "/usr/bin/fwupdmgr\n",
+    "systemctl is-active fwupd 2>/dev/null": "active\n",
+    "fwupdmgr get-updates 2>/dev/null": [
+      "Devices with no available firmware updates:",
+      " • Synthetic Device",
+      "Devices with available firmware updates:",
+      " • Synthetic Firmware has updates: 1.2.3 → 1.2.4",
+    ].join("\n"),
+  });
+  const findings = await firmware.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "firmware/pending");
+  assert.equal(findings[0].severity, "medium");
+});

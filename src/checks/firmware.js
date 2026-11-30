@@ -56,21 +56,9 @@ export const firmware = defineCheck({
     const updates = await ctx.run("fwupdmgr get-updates 2>/dev/null", { timeoutMs: TIMEOUT_MS.DAEMON });
 
     const text = updates.stdout || "";
-    if (/no updates? available/i.test(text) || /no updatable devices/i.test(text)) {
-      findings.push(finding({
-        severity: "info",
-        code: "firmware/none",
-        title: "Firmware is up to date",
-        detail: "No pending firmware updates were found.",
-        evidence: lines(text).slice(0, 2).join("\n"),
-        fix: null,
-        confidence: "high",
-      }));
-      if (useCache) writeCache("firmware", findings);
-      return findings;
-    }
-
-    // Each pending update looks like "• System Firmware has updates: 1.2.3 → 1.2.4".
+    // Pending first: modern fwupd prints a "Devices with no available firmware
+    // updates" section even when another device does have one, so checking the
+    // no-update headers first would hide a real update.
     const pending = lines(text).filter((l) => /has updates|→/.test(l));
     if (pending.length > 0) {
       findings.push(finding({
@@ -80,6 +68,26 @@ export const firmware = defineCheck({
         detail: "Firmware updates fix hardware bugs and security issues that packages cannot. They are applied in the firmware tool and need a reboot.",
         evidence: pending.slice(0, 4).join("\n"),
         fix: "Apply them with: `sudo fwupdmgr update` (then reboot)",
+        confidence: "high",
+      }));
+      if (useCache) writeCache("firmware", findings);
+      return findings;
+    }
+
+    // fwupd 2.x no longer says "No updates available": it lists devices with
+    // no available update and devices already at the latest version.
+    if (
+      /no (?:updates?|updatable devices?) available/i.test(text) ||
+      /no available firmware updates/i.test(text) ||
+      /devices with the latest available firmware version/i.test(text)
+    ) {
+      findings.push(finding({
+        severity: "info",
+        code: "firmware/none",
+        title: "Firmware is up to date",
+        detail: "No pending firmware updates were found.",
+        evidence: lines(text).slice(0, 2).join("\n"),
+        fix: null,
         confidence: "high",
       }));
       if (useCache) writeCache("firmware", findings);

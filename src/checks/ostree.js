@@ -48,12 +48,21 @@ export const ostree = defineCheck({
 
     if (staged) {
       const bootedVersion = booted?.version || "unknown";
+      const stagedVersion = staged.version || "";
+      // rpm-ostree can stage a deployment whose version string is unchanged:
+      // a layered-package change, an override, or a rebuild. Calling that an
+      // "image update" is misleading; the reboot advice is the same.
+      const sameVersion = stagedVersion !== "" && bootedVersion !== "unknown" && stagedVersion === bootedVersion;
       return [finding({
         severity: "info",
         code: "ostree/staged",
-        title: `Image update ${staged.version || ""} is staged — reboot to apply`.trim(),
-        detail: `A newer deployment is downloaded and staged, but the system is still running the previous one (${bootedVersion}). Until the reboot, fixes and package changes in the new image are not active — "up to date" and "not applied" are both true here.`,
-        evidence: `booted: ${bootedVersion}\nstaged: ${staged.version || "unknown"}`,
+        title: sameVersion
+          ? "A new deployment is staged — reboot to apply"
+          : `Image update ${stagedVersion} is staged — reboot to apply`.trim(),
+        detail: sameVersion
+          ? `A new deployment with the same image version (${bootedVersion}) is staged. It may contain layered packages, overrides, or a rebuild of the same image; none of it is active until the reboot, so "up to date" and "not applied" are both true here.`
+          : `A newer deployment is downloaded and staged, but the system is still running the previous one (${bootedVersion}). Until the reboot, fixes and package changes in the new image are not active — "up to date" and "not applied" are both true here.`,
+        evidence: `booted: ${bootedVersion}\nstaged: ${stagedVersion || "unknown"}`,
         fix: "Reboot when convenient: `systemctl reboot`. On a server, `sudo rpm-ostree apply-live` can apply parts of the update without a reboot, but a reboot is the supported path.",
         confidence: "high",
       })];

@@ -701,6 +701,18 @@ test("ostree: a staged deployment is reported as waiting for reboot", async () =
   assert.match(f.evidence, /booted: 45\.1/);
 });
 
+test("ostree: a same-version staged deployment is a deployment, not an image update", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const f = (await ostree.run(ostreeCtx([
+    { booted: true, staged: false, version: "45.20261125", timestamp: now - 86400 },
+    { booted: false, staged: true, version: "45.20261125", timestamp: now },
+  ])))[0];
+  assert.equal(f.code, "ostree/staged");
+  assert.match(f.title, /new deployment/i);
+  assert.doesNotMatch(f.title, /Image update/i);
+  assert.match(f.detail, /layered packages/);
+});
+
 test("ostree: a booted image older than the limit is medium", async () => {
   const old = Math.floor(Date.now() / 1000) - 40 * 86400;
   const f = (await ostree.run(ostreeCtx([{ booted: true, staged: false, version: "45.1", timestamp: old }])))[0];
