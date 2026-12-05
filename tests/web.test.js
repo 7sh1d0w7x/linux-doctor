@@ -387,3 +387,19 @@ test("web: an explicit Re-run (?save=1) records history; polls never do", async 
     server.close();
   }
 });
+
+test("web rejects oversized config POST bodies", async () => {
+  const server = await startWeb({ collect: async () => ({ findings: [] }), open: false, port: 0, quiet: true });
+  try {
+    const big = JSON.stringify({ pattern: "x".repeat(70 * 1024) });
+    const res = await rawRequest(server.address().port, "/api/ignore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: big,
+    });
+    assert.equal(res.status, 413);
+    assert.match(res.body, /request body too large/);
+  } finally {
+    server.close();
+  }
+});

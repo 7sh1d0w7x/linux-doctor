@@ -30,6 +30,24 @@ import { shq } from "./utils.js";
 // browser. Rejecting non-loopback Host headers closes that hole.
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
+  // The config-writing endpoints take a small JSON object. Refuse anything
+  // larger instead of buffering an unbounded request body in memory.
+  const MAX_JSON_BODY = 64 * 1024;
+  async function readJsonBody(req) {
+    let body = "";
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > MAX_JSON_BODY) {
+        const err = new Error("request body too large");
+        err.status = 413;
+        throw err;
+      }
+      body += chunk;
+    }
+    return body;
+  }
+
 /** "127.0.0.1:43901" / "[::1]:43901" → loopback? Missing Host → not allowed. */
 function isLoopbackHost(hostHeader) {
   if (!hostHeader) return false;
@@ -175,18 +193,18 @@ export async function startWeb({ collect, history = () => [], checkList = async 
       return;
     }
     if (url.pathname === "/api/ignore" && req.method === "POST") {
-      let body = "";
-      for await (const chunk of req) body += chunk;
       try {
+        const body = await readJsonBody(req);
         const { pattern, code, remove } = JSON.parse(body || "{}");
         const ok = code
           ? (remove ? removeIgnoreCode(code) : addIgnoreCode(code))
           : (remove ? removeIgnore(pattern) : addIgnore(pattern));
         res.writeHead(ok ? 200 : 400, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok }));
-      } catch {
-        res.writeHead(400, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: false }));
+      } catch (err) {
+        const status = err && err.status === 413 ? 413 : 400;
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: status === 413 ? "request body too large" : "invalid JSON" }));
       }
       return;
     }
@@ -203,9 +221,8 @@ export async function startWeb({ collect, history = () => [], checkList = async 
       return;
     }
     if (url.pathname === "/api/thresholds" && req.method === "POST") {
-      let body = "";
-      for await (const chunk of req) body += chunk;
       try {
+        const body = await readJsonBody(req);
         const incoming = JSON.parse(body || "{}").thresholds || JSON.parse(body || "{}");
         const cfg = loadConfig();
         const next = { ...cfg, thresholds: { ...(cfg.thresholds || {}), ...incoming } };
@@ -221,8 +238,9 @@ export async function startWeb({ collect, history = () => [], checkList = async 
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok: true, thresholds: clean }));
       } catch (err) {
-        res.writeHead(400, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: false, error: err.message }));
+        const status = err && err.status === 413 ? 413 : 400;
+        res.writeHead(status, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: status === 413 ? "request body too large" : err.message }));
       }
       return;
     }
