@@ -86,6 +86,9 @@
   </recommends>
 
   <releases>
+    <release version="0.9.2" date="2026-12-05">
+      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.9.2</url>
+    </release>
     <release version="0.9.1" date="2026-11-28">
       <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.9.1</url>
     </release>

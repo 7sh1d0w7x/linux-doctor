@@ -4,6 +4,46 @@ All notable changes to Linux Doctor are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and versioning follows
 [SemVer](https://semver.org/).
 
+## [0.9.2] - 2026-12-05
+
+### Fixed
+
+- **Load average is no longer reported as CPU saturation.** The check reads
+  `/proc/pressure/{cpu,io,memory}` and names CPU, I/O, memory or mixed pressure.
+  Without PSI it keeps the symptom but does not claim a cause.
+- **Flatpak and Snap no longer report "up to date" when the update query
+  failed.** A failed query is an explicit `*/skipped`, not a healthy zero.
+- **Filesystem, OOM, hardware, GPU-error and bring-up checks now verify that
+  the kernel log is actually readable** and emit `*/skipped` instead of `*/ok`
+  when it is not.
+- **Package-manager health no longer treats a failed apt/dpkg query as
+  healthy.** `dpkg --audit` exit 1 is still a valid "problems found"; a fatal
+  error or unreadable output claims nothing.
+- **Audio, RAID, SSH, timers, container storage, SMART, battery, thermal and
+  GPU checks no longer turn unreadable or missing data into a positive claim.**
+- **The web dashboard rejects oversized config POST bodies with 413.**
+
+### Added
+
+- `flatpak/skipped`, `snap/skipped`, `fs/skipped`, `oom/skipped`,
+  `raid/skipped` and `ssh/skipped` informational states.
+- `loadPsiFloor` threshold (default 5% PSI `some avg10`).
+
+### Docs
+
+- Added `docs/gaming.md`, defining the boundary for the future optional
+  `linux-doctor-gaming` package.
+- Documented that silence is not health and listed the checks that still remain
+  silent when their data source fails.
+
+### Known limitations
+
+- `checkErrors` does not yet change the health score: a run with a failed check
+  can still show 100/100. This needs a scoring-methodology change and is
+  deferred to 0.9.3.
+- WiFi, Wayland, boot, crash, fstrim and backup still have unreadable-data
+  paths that stay silent; they are tracked for the next patch.
+
 ## [0.9.1] - 2026-11-28
 
 ### Fixed

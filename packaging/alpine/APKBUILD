@@ -9,7 +9,7 @@
 # second commit with the new sha512 (compute it with: curl -sLO <source> &&
 # sha512sum linux-doctor-<ver>.tgz). Alpine does not accept SKIP here.
 pkgname=linux-doctor
-pkgver=0.9.1
+pkgver=0.9.2
 pkgrel=0
 pkgdesc="Read-only health checks for your Linux system"
 url="https://github.com/7sh1d0w7x/linux-doctor"
