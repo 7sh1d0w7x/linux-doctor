@@ -26,7 +26,8 @@
     "docs/trademark.md",
     "docs/RELEASING.md",
     "docs/screenshots/dashboard-dark.png",
-    "docs/screenshots/dashboard-light.png"
+    "docs/screenshots/dashboard-light.png",
+    "docs/gaming.md"
   ],
   "scripts": {
     "test": "node --test tests/*.test.js tests/golden/*.test.js",
