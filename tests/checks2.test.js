@@ -550,6 +550,9 @@ function gpuCtx(journal, dmesg = "", { bin = true } = {}) {
     dist: detectDistro({ id: "bazzite", id_like: "fedora" }),
     thresholds: loadThresholds({}),
     run: async (cmd) => {
+      if (cmd === "journalctl -k -n0 >/dev/null 2>&1" || cmd === "dmesg >/dev/null 2>&1") {
+        return bin ? { ok: true, code: 0, stdout: "", stderr: "" } : { ok: false, code: 1, stdout: "", stderr: "" };
+      }
       if (cmd.includes("command -v journalctl")) return bin ? { ok: true, code: 0, stdout: "/usr/bin/journalctl\n" } : { ok: false, code: 127, stdout: "" };
       if (cmd.includes("command -v dmesg")) return bin ? { ok: true, code: 0, stdout: "/usr/bin/dmesg\n" } : { ok: false, code: 127, stdout: "" };
       if (cmd.includes("journalctl -k --since")) return { ok: true, code: 0, stdout: journal };
@@ -729,4 +732,45 @@ test("ostree: a fresh booted image with nothing staged is silent", async () => {
 test("ostree: a classic system has no rpm-ostree and no finding", async () => {
   const ctx = stubCtx({});
   assert.deepEqual(await ostree.run(ctx), []);
+});
+
+test("snap: 'All snaps up to date' is not one pending update", async () => {
+  const ctx = stubCtx({
+    "command -v snap 2>/dev/null": "/usr/bin/snap",
+    "snap refresh --list 2>/dev/null": "All snaps up to date.\n",
+    "systemctl list-timers snapd.* --no-pager 2>/dev/null": "NEXT  LAST  UNIT\nMon 2026-08-24 00:00:00 UTC N/A  snapd.refresh.timer",
+  });
+  const findings = await snap.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "snap/ok");
+  assert.equal(findings[0].severity, "info");
+});
+
+test("snap: an unreadable refresh list is a skip, never 'up to date'", async () => {
+  const ctx = stubCtx({
+    "command -v snap 2>/dev/null": "/usr/bin/snap",
+    "snap list 2>/dev/null": "Name  Version  Rev  Tracking\nfirefox 140 3797 latest/stable",
+    "systemctl list-timers snapd.* --no-pager 2>/dev/null": "NEXT  LAST  UNIT\nMon 2026-08-24 00:00:00 UTC N/A  snapd.refresh.timer",
+  });
+  const findings = await snap.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "snap/skipped");
+  assert.doesNotMatch(findings[0].title, /up to date/i);
+});
+
+test("ssh: an unreadable config is a skip, not assumed defaults", async () => {
+  const ctx = {
+    osRelease: { id: "fedora", id_like: "fedora" },
+    dist: detectDistro({ id: "fedora", id_like: "fedora" }),
+    thresholds: {},
+    run: async (cmd) => {
+      if (cmd.includes("systemctl is-active sshd")) return { ok: true, code: 0, stdout: "active\n", stderr: "" };
+      if (cmd.startsWith("grep -rhE")) return { ok: false, code: 2, stdout: "", stderr: "Permission denied" };
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+  const findings = await ssh.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "ssh/skipped");
+  assert.doesNotMatch(findings[0].title, /reasonably/i);
 });

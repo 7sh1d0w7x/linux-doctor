@@ -24,7 +24,13 @@ function stubCtx(map, osRelease = { id: "ubuntu", id_like: "debian" }) {
     dist: detectDistro(osRelease),
     thresholds: loadThresholds({}),
     run: async (cmd) => {
-      const entry = map[cmd];
+      if (cmd === "journalctl -k -n0 >/dev/null 2>&1" || cmd === "dmesg >/dev/null 2>&1") {
+        const hasLog = map["command -v journalctl 2>/dev/null"] !== undefined || map["command -v dmesg 2>/dev/null"] !== undefined;
+        return hasLog ? { ok: true, code: 0, stdout: "", stderr: "" } : { ok: false, code: 1, stdout: "", stderr: "" };
+      }
+      // Older fixtures in this file key the apt commands with the display
+      // `| head -20`; the checker no longer pipes away the command's status.
+      const entry = map[cmd] ?? map[`${cmd} | head -20`];
       if (entry === undefined) return { ok: false, code: 1, stdout: "", stderr: "" };
       return { ok: true, code: 0, stdout: entry, stderr: "" };
     },
@@ -596,4 +602,41 @@ test("wifi: no journal means no claim about stability", async () => {
   });
   const f = (await wifi.run(ctx))[0];
   assert.equal(f.code, "wifi/ok", "no journal is not a disconnection");
+});
+
+test("packages: a failed apt-get check does not become 'healthy'", async () => {
+  const ctx = {
+    osRelease: { id: "ubuntu", id_like: "debian" },
+    dist: detectDistro({ id: "ubuntu", id_like: "debian" }),
+    thresholds: loadThresholds({}),
+    run: async (cmd) => {
+      if (cmd === LOCK_PROBE) return { ok: true, code: 0, stdout: "self 77\n", stderr: "" };
+      if (cmd === "dpkg --audit 2>&1") return { ok: true, code: 0, stdout: "", stderr: "" };
+      if (cmd === "apt-get check 2>&1") {
+        return { ok: false, code: 100, stdout: "E: The package lists or status file could not be parsed or opened.\n", stderr: "" };
+      }
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+  const findings = await packages.run(ctx);
+  assert.ok(!findings.some((f) => f.code === "packages/ok"), "an unreadable apt status is not a healthy package manager");
+});
+
+test("packages: dpkg --audit exit 1 with findings is still a broken database", async () => {
+  const ctx = {
+    osRelease: { id: "ubuntu", id_like: "debian" },
+    dist: detectDistro({ id: "ubuntu", id_like: "debian" }),
+    thresholds: loadThresholds({}),
+    run: async (cmd) => {
+      if (cmd === LOCK_PROBE) return { ok: true, code: 0, stdout: "self 77\n", stderr: "" };
+      if (cmd === "dpkg --audit 2>&1") {
+        return { ok: false, code: 1, stdout: "The following packages are in a mess due to serious problems:\n libfoo\n", stderr: "" };
+      }
+      if (cmd === "apt-get check 2>&1") return { ok: true, code: 0, stdout: "", stderr: "" };
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+  const findings = await packages.run(ctx);
+  assert.equal(findings[0].code, "packages/broken");
+  assert.equal(findings[0].severity, "high");
 });

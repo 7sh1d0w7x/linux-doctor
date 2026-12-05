@@ -70,6 +70,18 @@ function stubCtx(map, osRelease = { id: "bazzite", id_like: "fedora" }) {
     dist: detectDistro(osRelease),
     thresholds: loadThresholds({}),
     run: async (cmd) => {
+      // The readability probes are not content commands: a fixture that maps
+      // command -v journalctl/dmesg is saying the log is available. Answer the
+      // probes so the tests keep exercising the parsing path, not the skip path.
+      if (cmd === "journalctl -k -n0 >/dev/null 2>&1" || cmd === "dmesg >/dev/null 2>&1") {
+        const hasLog = map["command -v journalctl 2>/dev/null"] !== undefined || map["command -v dmesg 2>/dev/null"] !== undefined;
+        return hasLog ? { ok: true, code: 0, stdout: "", stderr: "" } : { ok: false, code: 1, stdout: "", stderr: "" };
+      }
+      if (cmd === "command -v lspci 2>/dev/null") {
+        return Object.keys(map).some((k) => k.startsWith("lspci "))
+          ? { ok: true, code: 0, stdout: "/usr/bin/lspci\n", stderr: "" }
+          : { ok: false, code: 1, stdout: "", stderr: "" };
+      }
       // Fixture keys are written unquoted; the checks quote interpolated
       // values (shq), so strip quotes before lookup.
       const entry = map[cmd] ?? map[cmd.replaceAll("'", "")];
@@ -132,15 +144,89 @@ test("memory: swap on a real block device is still described as swapping", async
   assert.match(f.detail, /pushed to swap/);
 });
 
-test("load: overloaded CPU is flagged", async () => {
+test("load: high load without PSI is reported without naming a cause", async () => {
   const ctx = stubCtx({
     "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
     nproc: "4",
   });
   const findings = await load.run(ctx);
   assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "load/overloaded");
   assert.equal(findings[0].severity, "high");
-  assert.match(findings[0].title, /overloaded/i);
+  assert.match(findings[0].title, /load is high/i);
+  assert.doesNotMatch(findings[0].title, /CPU is overloaded/i);
+  assert.match(findings[0].detail, /cannot tell CPU contention from I\/O or memory/i);
+  assert.equal(findings[0].confidence, "medium");
+});
+
+test("load: I/O PSI is not called CPU overload", async () => {
+  const ctx = stubCtx({
+    "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
+    nproc: "4",
+    "cat /proc/pressure/cpu 2>/dev/null": "some avg10=0.10 avg60=0.10 avg300=0.10 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+    "cat /proc/pressure/io 2>/dev/null": "some avg10=45.00 avg60=20.00 avg300=10.00 total=1\nfull avg10=30.00 avg60=10.00 avg300=5.00 total=1\n",
+    "cat /proc/pressure/memory 2>/dev/null": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  });
+  const f = (await load.run(ctx))[0];
+  assert.equal(f.code, "load/overloaded");
+  assert.match(f.title, /I\/O wait/i);
+  assert.doesNotMatch(f.title, /CPU is overloaded/i);
+  assert.match(f.detail, /not CPU saturation/i);
+  assert.match(f.evidence, /io 45\.00%/);
+});
+
+test("load: CPU PSI is the only case that says CPU is overloaded", async () => {
+  const ctx = stubCtx({
+    "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
+    nproc: "4",
+    "cat /proc/pressure/cpu 2>/dev/null": "some avg10=60.00 avg60=20.00 avg300=10.00 total=1\nfull avg10=40.00 avg60=10.00 avg300=5.00 total=1\n",
+    "cat /proc/pressure/io 2>/dev/null": "some avg10=1.00 avg60=1.00 avg300=1.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+    "cat /proc/pressure/memory 2>/dev/null": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  });
+  const f = (await load.run(ctx))[0];
+  assert.equal(f.code, "load/overloaded");
+  assert.match(f.title, /CPU is overloaded/i);
+  assert.match(f.detail, /CPU pressure/i);
+});
+
+test("load: mixed pressure names more than one resource", async () => {
+  const ctx = stubCtx({
+    "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
+    nproc: "4",
+    "cat /proc/pressure/cpu 2>/dev/null": "some avg10=20.00 avg60=20.00 avg300=20.00 total=1\nfull avg10=10.00 avg60=10.00 avg300=10.00 total=1\n",
+    "cat /proc/pressure/io 2>/dev/null": "some avg10=30.00 avg60=20.00 avg300=10.00 total=1\nfull avg10=20.00 avg60=10.00 avg300=5.00 total=1\n",
+    "cat /proc/pressure/memory 2>/dev/null": "some avg10=10.00 avg60=5.00 avg300=2.00 total=1\nfull avg10=5.00 avg60=2.00 avg300=1.00 total=1\n",
+  });
+  const f = (await load.run(ctx))[0];
+  assert.equal(f.code, "load/overloaded");
+  assert.match(f.title, /mixed pressure/i);
+  assert.match(f.detail, /more than one resource/i);
+});
+
+test("load: high load with no PSI stall is informational", async () => {
+  const ctx = stubCtx({
+    "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
+    nproc: "4",
+    "cat /proc/pressure/cpu 2>/dev/null": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+    "cat /proc/pressure/io 2>/dev/null": "some avg10=1.00 avg60=1.00 avg300=1.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+    "cat /proc/pressure/memory 2>/dev/null": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+  });
+  const f = (await load.run(ctx))[0];
+  assert.equal(f.code, "load/busy");
+  assert.equal(f.severity, "info");
+  assert.match(f.title, /no stall/i);
+});
+
+test("load: partial PSI is not enough to rule out I/O or memory", async () => {
+  const ctx = stubCtx({
+    "cat /proc/loadavg": "8.50 6.00 4.00 2/300 1234",
+    nproc: "4",
+    "cat /proc/pressure/cpu 2>/dev/null": "some avg10=0.00 avg60=0.00 avg300=0.00 total=1\n",
+  });
+  const f = (await load.run(ctx))[0];
+  assert.equal(f.code, "load/overloaded");
+  assert.match(f.title, /System load is high/i);
+  assert.equal(f.confidence, "medium");
 });
 
 test("disk: composefs (immutable) root is NOT reported as full", async () => {
@@ -1969,7 +2055,7 @@ test("journald: parseSize handles units", () => {
 test("smart: failing drive is high", async () => {
   const ctx = stubCtx({
     "smartctl --scan 2>/dev/null": "/dev/sda -d scsi # /dev/sda, SCSI device\n",
-    "smartctl -H -c /dev/sda 2>/dev/null": "SMART overall-health self-assessment test result: FAILED!\n",
+    "smartctl -H -c /dev/sda": "SMART overall-health self-assessment test result: FAILED!\n",
   });
   const findings = await smart.run(ctx);
   assert.equal(findings.length, 1);
@@ -1981,8 +2067,8 @@ test("smart: failing drive is high", async () => {
 test("smart: healthy drives are informational", async () => {
   const ctx = stubCtx({
     "smartctl --scan 2>/dev/null": "/dev/sda -d scsi # /dev/sda, SCSI device\n/dev/nvme0 -d nvme # /dev/nvme0, NVMe device\n",
-    "smartctl -H -c /dev/sda 2>/dev/null": "SMART overall-health self-assessment test result: PASSED\n",
-    "smartctl -H -c /dev/nvme0 2>/dev/null": "SMART overall-health self-assessment test result: PASSED\n",
+    "smartctl -H -c /dev/sda": "SMART overall-health self-assessment test result: PASSED\n",
+    "smartctl -H -c /dev/nvme0": "SMART overall-health self-assessment test result: PASSED\n",
   });
   const findings = await smart.run(ctx);
   assert.equal(findings.length, 1);
@@ -2675,4 +2761,133 @@ test("firmware: a pending device wins over the no-update header", async () => {
   assert.equal(findings.length, 1);
   assert.equal(findings[0].code, "firmware/pending");
   assert.equal(findings[0].severity, "medium");
+});
+
+test("flatpak: failed discovery is a skip, never 'up to date'", async () => {
+  // Both the --columns query and the legacy fallback fail (permission, missing
+  // metadata, broken remote). The old code counted zero rows and claimed health.
+  const ctx = stubCtx({});
+  const findings = await flatpak.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "flatpak/skipped");
+  assert.equal(findings[0].severity, "info");
+  assert.doesNotMatch(findings[0].title, /up to date/i);
+});
+
+test("flatpak: a failed legacy fallback with an empty result is still a skip", async () => {
+  const ctx = {
+    osRelease: { id: "bazzite", id_like: "fedora" },
+    run: async (cmd) => {
+      if (cmd.startsWith("flatpak remote-ls --updates --columns")) return { ok: false, code: 2, stdout: "", stderr: "no metadata" };
+      if (cmd.startsWith("flatpak remote-ls --updates")) return { ok: false, code: 2, stdout: "", stderr: "no metadata" };
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+  const findings = await flatpak.run(ctx);
+  assert.equal(findings[0].code, "flatpak/skipped");
+});
+
+test("flatpak: a successful empty legacy query confirms no updates", async () => {
+  const ctx = stubCtx({
+    "flatpak remote-ls --updates 2>/dev/null": "",
+  });
+  const findings = await flatpak.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "flatpak/none");
+  assert.equal(findings[0].severity, "info");
+});
+
+test("thermal: unreadable sensor values are a skip, not 0°C healthy", async () => {
+  const ctx = stubCtx({
+    "for z in /sys/class/thermal/thermal_zone*; do [ -f \"$z/type\" ] && [ -f \"$z/temp\" ] && echo \"$(cat \"$z/type\"):$(cat \"$z/temp\")\"; done 2>/dev/null": "x86_pkg_temp:not-a-number\nacpitz:0\n",
+  });
+  const findings = await thermal.run(ctx);
+  assert.ok(!findings.some((f) => f.code === "thermal/ok"), "0°C is not a healthy CPU");
+  assert.ok(findings.some((f) => f.code === "thermal/skipped"));
+});
+
+test("audio: a failed pactl query is a skip, not 'no output device'", async () => {
+  const ctx = {
+    osRelease: { id: "ubuntu", id_like: "debian" },
+    dist: detectDistro({ id: "ubuntu", id_like: "debian" }),
+    thresholds: {},
+    run: async (cmd) => {
+      if (cmd.includes("pgrep -x pipewire")) return { ok: true, code: 0, stdout: "up\n", stderr: "" };
+      if (cmd.includes("command -v pactl")) return { ok: true, code: 0, stdout: "yes\n", stderr: "" };
+      if (cmd.includes("pactl list sinks short")) return { ok: false, code: 1, stdout: "", stderr: "Connection failure" };
+      return { ok: true, code: 0, stdout: "down\n", stderr: "" };
+    },
+  };
+  const findings = await audio.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "audio/sinks-skipped");
+  assert.doesNotMatch(findings[0].title, /No audio output device/i);
+});
+
+test("battery: a missing capacity file is unknown, not 0%", async () => {
+  const ctx = {
+    osRelease: { id: "bazzite", id_like: "fedora" },
+    dist: detectDistro({ id: "bazzite", id_like: "fedora" }),
+    thresholds: {},
+    run: async (cmd) => {
+      if (cmd === "ls /sys/class/power_supply/ 2>/dev/null") return { ok: true, code: 0, stdout: "AC\nBAT0\n", stderr: "" };
+      if (cmd.includes("/BAT0/type")) return { ok: true, code: 0, stdout: "Battery\n", stderr: "" };
+      if (cmd.includes("/BAT0/status")) return { ok: true, code: 0, stdout: "Charging\n", stderr: "" };
+      return { ok: false, code: 1, stdout: "", stderr: "" };
+    },
+  };
+  const findings = await battery.run(ctx);
+  assert.ok(!findings.some((f) => f.code === "battery/low"), "missing capacity must not become 0%");
+});
+
+test("timers: an unreadable is-enabled state is a skip, not 'all scheduled'", async () => {
+  const ctx = stubCtx({
+    "systemctl list-timers --all --no-pager --plain 2>/dev/null":
+      TIMER_HEADER + "\n" + timerRow("-", "n/a", "-", "n/a", "borg-backup.timer", "borg-backup.service") + "\n",
+  });
+  const findings = await timers.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "timers/skipped");
+  assert.doesNotMatch(findings[0].title, /healthy/i);
+});
+
+test("containerdisk: an installed runtime whose storage query fails is not 'not installed'", async () => {
+  const ctx = stubCtx({});
+  ctx.run = async (cmd) => {
+    if (cmd === "command -v podman 2>/dev/null") return { ok: true, code: 0, stdout: "/usr/bin/podman\n", stderr: "" };
+    return { ok: false, code: 1, stdout: "", stderr: "storage error" };
+  };
+  const findings = await containerdisk.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "containerdisk/skipped");
+  assert.match(findings[0].detail, /installed/i);
+  assert.doesNotMatch(findings[0].detail, /Neither .* installed/i);
+});
+
+test("timers: a disabled timer (is-enabled exit 1) is not an unknown state", async () => {
+  const ctx = stubCtx({
+    "systemctl list-timers --all --no-pager --plain 2>/dev/null":
+      TIMER_HEADER + "\n" + timerRow("-", "n/a", "-", "n/a", "old-thing.timer", "old-thing.service") + "\n",
+  });
+  const inner = ctx.run;
+  ctx.run = async (cmd) => {
+    if (cmd.startsWith("systemctl is-enabled") && cmd.includes("old-thing.timer")) {
+      return { ok: false, code: 1, stdout: "disabled\n", stderr: "" };
+    }
+    return inner(cmd);
+  };
+  const findings = await timers.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "timers/ok");
+});
+
+test("gpu: lspci installed but no display device is 'no GPU', not 'lspci unavailable'", async () => {
+  const ctx = stubCtx({
+    "lspci -nn 2>/dev/null | grep -iE 'vga|3d|display'": "",
+    "ls /dev/dri/ 2>/dev/null": "",
+  });
+  const findings = await gpu.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "gpu/none");
+  assert.doesNotMatch(findings[0].title, /lspci.*not available/i);
 });

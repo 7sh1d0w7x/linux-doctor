@@ -17,22 +17,29 @@ export const containerdisk = defineCheck({
     const findings = [];
     const t = ctx.thresholds;
 
-    const podman = await ctx.run("podman system df 2>/dev/null");
-    const docker = !podman.ok
-      ? await ctx.run("docker system df 2>/dev/null")
-      : { ok: false };
+    const [podmanBin, dockerBin, podman, docker] = await Promise.all([
+      ctx.run("command -v podman 2>/dev/null"),
+      ctx.run("command -v docker 2>/dev/null"),
+      ctx.run("podman system df 2>/dev/null"),
+      ctx.run("docker system df 2>/dev/null"),
+    ]);
 
     const df = podman.ok ? podman : docker.ok ? docker : null;
     const runtime = podman.ok ? "podman" : docker.ok ? "docker" : null;
 
     if (!runtime) {
+      const installed = podmanBin.ok || dockerBin.ok;
       findings.push(finding({
         severity: "info",
         code: "containerdisk/skipped",
         title: "Container storage check skipped",
-        detail: "Neither `podman` nor `docker` is installed, so container storage could not be checked.",
-        evidence: "podman: not found · docker: not found",
-        fix: null,
+        detail: installed
+          ? "A container runtime is installed, but its storage query failed (daemon/storage error), so the size is unknown."
+          : "Neither `podman` nor `docker` is installed, so container storage could not be checked.",
+        evidence: installed
+          ? "runtime installed · storage query failed"
+          : "podman: not found · docker: not found",
+        fix: installed ? "Run `podman system df` or `docker system df` manually to see the error." : null,
         confidence: "high",
       }));
       return findings;

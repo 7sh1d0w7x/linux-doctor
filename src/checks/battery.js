@@ -40,9 +40,10 @@ export const battery = defineCheck({
           ctx.run(`cat ${sysfs(s, "charge_full_design")} 2>/dev/null`),
         ]);
         const design = num(fullDesign.stdout);
+        const capValue = capacity.ok && capacity.stdout.trim() !== "" ? num(capacity.stdout) : null;
         return {
           s,
-          cap: num(capacity.stdout),
+          cap: capValue !== null && capValue >= 0 && capValue <= 100 ? capValue : null,
           status: status.stdout.trim(),
           // Capacity lost to wear, e.g. 30 = the battery now holds 30% less
           // than it did when new (0 when the values are unavailable).
@@ -52,6 +53,7 @@ export const battery = defineCheck({
     );
 
     for (const { s, cap, status, wear } of states) {
+      if (cap === null) continue; // no capacity reading; do not invent 0%
       if (cap < 20) {
         findings.push(finding({
           severity: "medium",

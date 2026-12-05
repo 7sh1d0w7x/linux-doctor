@@ -2,7 +2,7 @@
 
 Every finding `code` is stable — use it for `--ignore-code`, history diffing, and scripting. Generated from `src/checks/index.js` + `tests/codes-registry.test.js`; do not edit by hand.
 
-Total: **55 checks** → **196 codes**.
+Total: **55 checks** → **202 codes**.
 
 | Check | Category | Codes | Severity |
 |---|---|---|---|
@@ -10,9 +10,9 @@ Total: **55 checks** → **196 codes**.
 | `load` — CPU load | system | `load/busy` (info)<br>`load/overloaded` (medium/high)<br>`load/skipped` (info) | desktop/laptop/server |
 | `disk` — Disk space | system | `disk/full` (high/medium)<br>`disk/skipped` (info) | desktop/laptop/server |
 | `inodes` — Inode usage | system | `inodes/full` (high/medium)<br>`inodes/skipped` (info) | desktop/laptop/server |
-| `fs` — Filesystem errors | system | `fs/btrfs-errors` (high)<br>`fs/io-errors` (high)<br>`fs/ok` (info)<br>`fs/readonly-remount` (high) | desktop/laptop/server |
-| `raid` — RAID array health | storage | `raid/degraded` (high)<br>`raid/rebuilding` (medium)<br>`raid/ok` (info) | server |
-| `oom` — Out-of-memory kills | system | `oom/kills` (medium/high)<br>`oom/ok` (info) | desktop/laptop/server |
+| `fs` — Filesystem errors | system | `fs/btrfs-errors` (high)<br>`fs/io-errors` (high)<br>`fs/ok` (info)<br>`fs/skipped` (info)<br>`fs/readonly-remount` (high) | desktop/laptop/server |
+| `raid` — RAID array health | storage | `raid/degraded` (high)<br>`raid/rebuilding` (medium)<br>`raid/skipped` (info)<br>`raid/ok` (info) | server |
+| `oom` — Out-of-memory kills | system | `oom/kills` (medium/high)<br>`oom/ok` (info)<br>`oom/skipped` (info) | desktop/laptop/server |
 | `processes` — Top memory consumers | system | `processes/high` (medium)<br>`processes/ok` (info)<br>`processes/skipped` (info)<br>`processes/warn` (medium) | desktop/laptop/server |
 | `thermal` — Temperatures and throttling | system | `thermal/hot` (high)<br>`thermal/ok` (info)<br>`thermal/skipped` (info)<br>`thermal/throttle` (medium)<br>`thermal/warm` (medium) | desktop/laptop/server |
 | `journald` — Journal (systemd log) size | system | `journald/large` (medium)<br>`journald/ok` (info)<br>`journald/skipped` (info) | desktop/laptop/server |
@@ -32,7 +32,7 @@ Total: **55 checks** → **196 codes**.
 | `security` — Basic security posture | security | `security/autologin` (medium)<br>`security/apparmor` (info)<br>`security/auto-update` (info)<br>`security/firewall` (info)<br>`security/no-firewall` (info)<br>`security/firewall-unknown` (info)<br>`security/selinux` (info) | desktop/laptop/server |
 | `secureboot` — Secure Boot and TPM | security | `secureboot/bios` (info)<br>`secureboot/disabled` (info)<br>`secureboot/enabled` (info)<br>`secureboot/no-tpm` (info)<br>`secureboot/tpm` (info) | desktop/laptop/server |
 | `luks` — Disk encryption (LUKS) | security | `luks/encrypted` (info)<br>`luks/none` (info) | desktop/laptop/server |
-| `ssh` — SSH server configuration | security | `ssh/ok` (info)<br>`ssh/root-login` (medium)<br>`ssh/root-password` (high) | desktop/laptop/server |
+| `ssh` — SSH server configuration | security | `ssh/ok` (info)<br>`ssh/root-login` (medium)<br>`ssh/root-password` (high)<br>`ssh/skipped` (info) | desktop/laptop/server |
 | `autologin` — Automatic login | security | — | desktop/laptop/server |
 | `certs` — TLS certificate expiry | security | `certs/critical` (high)<br>`certs/expiring` (medium)<br>`certs/ok` (info)<br>`certs/skipped` (info) | server |
 | `ports` — Exposed network services | security | `ports/exposed-risky` (medium)<br>`ports/ok` (info)<br>`ports/skipped` (info) | server |
@@ -41,9 +41,9 @@ Total: **55 checks** → **196 codes**.
 | `wifi` — WiFi | network | `wifi/blocked` (medium)<br>`wifi/deauth` (medium)<br>`wifi/disabled` (medium)<br>`wifi/no-adapter` (info)<br>`wifi/ok` (info) | desktop/laptop |
 | `updates` — Pending updates | updates | `updates/none` (info)<br>`updates/pending` (info/medium)<br>`updates/stale` (info)<br>`updates/skipped` (info) | desktop/laptop/server |
 | `ostree` — Image deployment health | updates | `ostree/staged` (info)<br>`ostree/stale` (medium) | desktop/laptop/server |
-| `snap` — Snap updates and refresh timer | updates | `snap/no-timer` (medium)<br>`snap/ok` (info)<br>`snap/pending` (info/medium) | desktop/laptop/server |
+| `snap` — Snap updates and refresh timer | updates | `snap/no-timer` (medium)<br>`snap/ok` (info)<br>`snap/pending` (info/medium)<br>`snap/skipped` (info) | desktop/laptop/server |
 | `firmware` — Firmware updates (fwupd) | updates | `firmware/none` (info)<br>`firmware/not-checked` (info)<br>`firmware/pending` (medium) | desktop/laptop/server |
-| `flatpak` — Flatpak app updates | updates | `flatpak/none` (info)<br>`flatpak/pending` (info/medium) | desktop/laptop/server |
+| `flatpak` — Flatpak app updates | updates | `flatpak/none` (info)<br>`flatpak/pending` (info/medium)<br>`flatpak/skipped` (info) | desktop/laptop/server |
 | `reboot` — Reboot required / kernel updates | updates | `reboot/skipped` (info)<br>`reboot/ok` (info)<br>`reboot/required` (medium) | desktop/laptop/server |
 | `packages` — Package manager health | system | `packages/broken` (high)<br>`packages/locked` (medium)<br>`packages/ok` (info) | desktop/laptop/server |
 | `battery` — Battery | hardware | `battery/low` (medium)<br>`battery/none` (info)<br>`battery/status` (info)<br>`battery/wear` (info/medium) | laptop |

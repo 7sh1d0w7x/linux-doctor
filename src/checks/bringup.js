@@ -2,6 +2,7 @@
 import { journalLines } from "../utils.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { kernelLogReadable } from "./shared.js";
 
 /**
  * Bring-up: the reasons a device is simply *not there* after boot. `hardware`
@@ -55,8 +56,7 @@ export const bringup = defineCheck({
     // Same two-question split as `hardware`: whether the log can be read is
     // separate from what is in it, because the grep exits 1 when nothing
     // matches and that status means "found something", not "could read".
-    const readable = await ctx.run("command -v journalctl 2>/dev/null");
-    const logReadable = readable.ok && readable.stdout.trim() !== "";
+    const logReadable = await kernelLogReadable(ctx);
 
     const [ker, lspci] = await Promise.all([
       ctx.run(
@@ -102,7 +102,8 @@ export const bringup = defineCheck({
       );
     }
 
-    const unbound = unboundCriticalDevices(lspci.stdout);
+    const lspciReadable = lspci.ok;
+    const unbound = lspciReadable ? unboundCriticalDevices(lspci.stdout) : [];
     if (unbound.length > 0) {
       findings.push(
         finding({
@@ -118,7 +119,7 @@ export const bringup = defineCheck({
     }
 
     if (findings.length === 0) {
-      if (logReadable) {
+      if (logReadable && lspciReadable) {
         findings.push(
           finding({
             severity: "info",
@@ -138,8 +139,15 @@ export const bringup = defineCheck({
             code: "bringup/skipped",
             title: "Bring-up check partial",
             detail:
-              "The kernel log is not readable (`journalctl` unavailable), so firmware and USB bring-up could not be checked. Only the driver check ran.",
-            evidence: "journalctl: not found",
+              "Part of the bring-up evidence was unreadable, so this is not a clean result: " +
+              [
+                logReadable ? null : "the kernel log could not be read (firmware and USB were not checked).",
+                lspciReadable ? null : "`lspci -nnk` failed (driver binding was not checked).",
+              ].filter(Boolean).join(" "),
+            evidence: [
+              logReadable ? null : "journalctl -k and dmesg: not readable",
+              lspciReadable ? null : "lspci -nnk: failed",
+            ].filter(Boolean).join(" · "),
             fix: null,
             confidence: "high",
           })

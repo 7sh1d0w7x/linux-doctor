@@ -114,3 +114,30 @@ test("dedupeKey usage is limited to the documented roots", async () => {
     }
   }
 });
+test("log-reading checks do not claim health when the log is unreadable", async () => {
+  // The old gate was `command -v journalctl`, which succeeds even when the
+  // journal itself is unreadable. Answer every command-v probe yes, every
+  // data command no, and require an explicit skip instead of an /ok claim.
+  const ctx = {
+    osRelease: { id: "fedora", id_like: null },
+    dist: detectDistro({ id: "fedora", id_like: null }),
+    thresholds: loadThresholds({}),
+    run: async (cmd) =>
+      /command -v |journalctl|dmesg|lspci/.test(cmd)
+        ? { ok: false, code: 1, stdout: "", stderr: "permission denied" }
+        : { ok: false, code: 1, stdout: "", stderr: "" },
+  };
+  for (const id of ["fs", "oom", "hardware", "gpu-errors", "bringup"]) {
+    const check = checks.find((c) => c.id === id);
+    assert.ok(check, `${id} is registered`);
+    const findings = await check.run(ctx);
+    assert.ok(
+      !findings.some((f) => /\/ok$/.test(f.code)),
+      `${id}: claimed health while the kernel log was unreadable: ${JSON.stringify(findings.map((f) => f.code))}`,
+    );
+    assert.ok(
+      findings.some((f) => f.code.endsWith("/skipped")),
+      `${id}: did not report the unreadable log: ${JSON.stringify(findings.map((f) => f.code))}`,
+    );
+  }
+});

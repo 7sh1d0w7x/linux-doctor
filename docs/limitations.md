@@ -32,6 +32,13 @@ and now has a test for.
   `skipped (needs root)` rather than claiming a clean result (the `apt` health
   check does this), and a check whose tool is missing stays silent or reports a
   skip.
+  - **A failed data source is not a clean result.** The filesystem, OOM,
+    hardware, GPU-error and bring-up checks now probe whether the kernel log is
+    actually readable and emit `*/skipped` when it is not. `flatpak`, `snap`,
+    `ssh`, `timers` and `packages` similarly distinguish a failed query from a
+    healthy one. This is not yet universal: some peripheral checks still stay
+    silent when their data source fails, and silence must not be read as a clean
+    bill of health.
 
 ## What it got wrong, and how it is guarded now
 

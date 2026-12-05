@@ -33,11 +33,18 @@ export const snap = defineCheck({
     }
 
     const pending = await ctx.run("snap refresh --list 2>/dev/null", { timeoutMs: TIMEOUT_MS.JOURNAL });
-    let count = 0;
-    if (pending.ok && pending.stdout.trim() !== "") {
-      count = lines(pending.stdout).filter((l) => l.trim() !== "" && !/^Name\b/.test(l.trim())).length;
+    let count = null;
+    if (pending.ok) {
+      // `snap refresh --list` prints "All snaps up to date." on a clean
+      // machine; counting that line as a package claimed one pending update.
+      if (/all snaps up to date/i.test(pending.stdout)) {
+        count = 0;
+      } else {
+        count = lines(pending.stdout).filter((l) => l.trim() !== "" && !/^Name\b/.test(l.trim())).length;
+      }
     } else {
-      // --list needs root on some installs; at least confirm snap is in use.
+      // --list needs root on some installs; at least confirm snap is in use,
+      // but do not turn an unreadable refresh list into "up to date".
       const any = await ctx.run("snap list 2>/dev/null");
       if (!any.ok || any.stdout.trim() === "") {
         if (useCache) writeCache("snap", findings);
@@ -48,7 +55,17 @@ export const snap = defineCheck({
     const timer = await ctx.run("systemctl list-timers snapd.* --no-pager 2>/dev/null");
     const timerActive = timer.ok && /snapd\.(refresh|daily)\.timer/.test(timer.stdout);
 
-    if (count > 0) {
+    if (count === null) {
+      findings.push(finding({
+        severity: "info",
+        code: "snap/skipped",
+        title: "Snap updates could not be checked",
+        detail: "Snap is installed, but `snap refresh --list` did not return a usable result. That is not the same as being up to date; the command may need root or the snap store may be unavailable.",
+        evidence: "snap refresh --list: failed",
+        fix: "Run `sudo snap refresh --list` manually to see the error.",
+        confidence: "medium",
+      }));
+    } else if (count > 0) {
       findings.push(finding({
         severity: count > 5 ? "medium" : "info",
         code: "snap/pending",
@@ -81,7 +98,7 @@ export const snap = defineCheck({
         confidence: "medium",
       }));
     }
-    if (useCache) writeCache("snap", findings);
+    if (useCache && count !== null) writeCache("snap", findings);
     return findings;
   },
 });

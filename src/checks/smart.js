@@ -41,7 +41,7 @@ export const smart = defineCheck({
     let checked = 0;
     let blocked = false;
     for (const dev of devices.slice(0, 4)) {
-      const res = await ctx.run(`smartctl -H -c ${shq(dev)} 2>/dev/null`, { timeoutMs: TIMEOUT_MS.SMART });
+      const res = await ctx.run(`smartctl -H -c ${shq(dev)}`, { timeoutMs: TIMEOUT_MS.SMART });
       const text = res.stdout || "";
       // smartctl exits non-zero when the device is FAILING (exit status bit 3),
       // not only on errors — so the health string must be inspected BEFORE the

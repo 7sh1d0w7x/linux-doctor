@@ -114,3 +114,22 @@ export async function detectContainer(ctx) {
   const inContainer = (virtType !== "" && virtType !== "none") || (marker.ok && /container/.test(marker.stdout));
   return { inContainer, virtType };
 }
+
+/**
+ * Whether at least one kernel log source can actually be read. `command -v`
+ * only proves the binary is installed: a non-root user can have journalctl
+ * present but not be allowed to read the journal, and `dmesg` is commonly
+ * blocked by kernel.dmesg_restrict=1. Both probes are read-only and redirect
+ * their output, so a huge dmesg buffer is not captured just to test access.
+ * Cached per run: a check should not probe the same two sources twice.
+ */
+export async function kernelLogReadable(ctx) {
+  if (ctx && "__kernelLogReadable" in ctx) return ctx.__kernelLogReadable;
+  const [journal, dmesg] = await Promise.all([
+    ctx.run("journalctl -k -n0 >/dev/null 2>&1"),
+    ctx.run("dmesg >/dev/null 2>&1"),
+  ]);
+  const readable = journal.ok || dmesg.ok;
+  if (ctx) ctx.__kernelLogReadable = readable;
+  return readable;
+}

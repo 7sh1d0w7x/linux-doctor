@@ -16,6 +16,7 @@
 import { journalLines } from "../utils.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { kernelLogReadable } from "./shared.js";
 
 const PATTERN = "'NVRM: Xid|amdgpu.*ring .*timeout|amdgpu.*GPU reset|GPU reset failed|VM_L2_PROTECTION_FAULT|GPU HANG|i915.*(GPU HANG|resetting)'";
 const FROM_JOURNAL = `journalctl -k --since "-7 days" --no-pager -o short 2>/dev/null | grep -iE ${PATTERN} | tail -n 60`;
@@ -63,11 +64,8 @@ export const gpuErrors = defineCheck({
   title: "GPU errors in the log",
   category: "graphics",
   async run(ctx) {
-    const [hasJournal, hasDmesg] = await Promise.all([
-      ctx.run("command -v journalctl 2>/dev/null"),
-      ctx.run("command -v dmesg 2>/dev/null"),
-    ]);
-    if (!(hasJournal.ok || hasDmesg.ok)) {
+    const logReadable = await kernelLogReadable(ctx);
+    if (!logReadable) {
       return [finding({
         severity: "info",
         code: "gpu-errors/skipped",

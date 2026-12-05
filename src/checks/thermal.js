@@ -36,14 +36,29 @@ export const thermal = defineCheck({
       // headline number (duplicate zones like x86_pkg_temp vs acpitz are
       // harmless — the max is the one that matters).
       let hottest = { type: "", c: 0 };
+      let sawReading = false;
       for (const l of lines(zones.stdout)) {
         const idx = l.indexOf(":");
         if (idx <= 0) continue;
         const c = num(l.slice(idx + 1)) / 1000;
+        // A sensor that returns 0 or garbage is not a cold CPU; it is an
+        // unreadable sensor. Do not turn that into "0°C, fine".
+        if (!Number.isFinite(c) || c <= 0) continue;
+        sawReading = true;
         if (c > hottest.c) hottest = { type: l.slice(0, idx), c };
       }
 
-      if (hottest.c >= t.tempHotC) {
+      if (!sawReading) {
+        findings.push(finding({
+          severity: "info",
+          code: "thermal/skipped",
+          title: "Temperature check skipped",
+          detail: "Thermal zones were present but none returned a readable temperature, so temperatures could not be checked.",
+          evidence: "thermal zones: no readable temperature",
+          fix: null,
+          confidence: "medium",
+        }));
+      } else if (hottest.c >= t.tempHotC) {
         findings.push(finding({
           severity: "high",
           code: "thermal/hot",

@@ -21,6 +21,8 @@ export const DEFAULT_THRESHOLDS = {
   loadWarnRatio: 0.7,
   loadHighRatio: 1.0,
   loadCriticalRatio: 1.5,
+  // load.js — PSI "some avg10" percent below which a pressure is not named as the cause
+  loadPsiFloor: 5,
   // thermal.js — hottest CPU thermal zone, in °C
   tempWarnC: 85,
   tempHotC: 95,

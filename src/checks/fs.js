@@ -2,6 +2,7 @@
 import { lines } from "../utils.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { kernelLogReadable } from "./shared.js";
 
 /**
  * "Btrfs loaded, zoned=yes, fsverity=yes" is a module load banner: the kernel
@@ -25,11 +26,7 @@ export const fs = defineCheck({
   title: "Filesystem errors",
   category: "system",
   async run(ctx) {
-    const [hasJournal, hasDmesg] = await Promise.all([
-      ctx.run("command -v journalctl 2>/dev/null"),
-      ctx.run("command -v dmesg 2>/dev/null"),
-    ]);
-    const hasLog = hasJournal.ok || hasDmesg.ok;
+    const hasLog = await kernelLogReadable(ctx);
     const [kmsg, dmsg, ro] = await Promise.all([
       ctx.run("journalctl -k --no-pager -n 500 2>/dev/null | grep -iE 'EXT4-fs error|I/O error|buffer I/O error|BTRFS.*(error|critical|failed|corrupt)|XFS.*error|I/O stall' | tail -n 20"),
       ctx.run("dmesg 2>/dev/null | grep -iE 'EXT4-fs error|I/O error|buffer I/O error|BTRFS.*(error|critical|failed|corrupt)|XFS.*error|Remounting filesystem read-only' | tail -n 20"),
@@ -54,7 +51,17 @@ export const fs = defineCheck({
     }
 
     if (uniq.length === 0) {
-      if (!hasLog) return [];
+      if (!hasLog) {
+        return [finding({
+          severity: "info",
+          code: "fs/skipped",
+          title: "Filesystem log could not be read",
+          detail: "Neither the kernel journal nor dmesg is readable by this user, so filesystem I/O errors could not be checked. A zero here would not mean the filesystem is healthy.",
+          evidence: "journalctl -k and dmesg: not readable",
+          fix: "Re-run as a user in the systemd-journal group, or with `sudo linux-doctor`.",
+          confidence: "high",
+        })];
+      }
       return [finding({
         severity: "info",
         code: "fs/ok",

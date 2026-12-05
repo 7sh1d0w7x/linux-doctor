@@ -67,6 +67,7 @@ in the same config file:
     "loadWarnRatio": 0.7,   // load per core above → info
     "loadHighRatio": 1.0,   // load per core above → medium
     "loadCriticalRatio": 1.5, // load per core above → high
+    "loadPsiFloor": 5,      // PSI some avg10 (%) below which a pressure is not named as the cause
     "tempWarnC": 85,        // hottest CPU zone → medium
     "tempHotC": 95,         // hottest CPU zone → high
     "procWarnRatio": 0.2,   // single app share of RAM above → medium

@@ -57,6 +57,18 @@ export const audio = defineCheck({
     }
 
     const sinks = await ctx.run("pactl list sinks short 2>/dev/null");
+    if (!sinks.ok) {
+      findings.push(finding({
+        severity: "info",
+        code: "audio/sinks-skipped",
+        title: "Audio output devices not checked",
+        detail: "A sound server is running, but `pactl list sinks` failed (often because the user session bus is not reachable, e.g. under sudo). This is not evidence that no output device exists.",
+        evidence: "pactl list sinks: failed",
+        fix: "Run this check as the desktop user (not root), or check `pactl info` in the same session.",
+        confidence: "medium",
+      }));
+      return findings;
+    }
     const real = lines(sinks.stdout).filter((l) => !/auto_null/.test(l));
     if (real.length === 0) {
       findings.push(finding({

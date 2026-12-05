@@ -47,6 +47,7 @@ export const timers = defineCheck({
     // Missing values print as "-" (or "n/a" on some systemd versions).
     const missing = /^(?:n\/a|-)$/;
     const broken = [];
+    let unknown = 0;
     for (const l of raw.slice(1)) {
       const unit = col(l, 4);
       if (!unit.endsWith(".timer")) continue;
@@ -54,7 +55,11 @@ export const timers = defineCheck({
       // Enabled but never fired and not scheduled = broken schedule.
       // (Disabled timers also show "-" and are perfectly fine.)
       const en = await ctx.run(`systemctl is-enabled ${shq(unit)} 2>/dev/null`);
-      if (!en.ok || en.stdout.trim() !== "enabled") continue;
+      const enState = en.stdout.trim();
+      // is-enabled exits 1 for disabled/masked, but still prints the state.
+      // Only an empty result with a failed command is truly unknown.
+      if (!en.ok && enState === "") { unknown += 1; continue; }
+      if (enState !== "enabled") continue;
       // …unless it cannot run at all, by design. dnf-makecache.timer on an
       // immutable (atomic) system is the common case: systemctl status says
       // "Condition: start condition unmet", so it will never fire no matter
@@ -72,6 +77,16 @@ export const timers = defineCheck({
         detail: `These timers are enabled but have never fired and are not scheduled to run: ${broken.map((u) => `\`${u}\``).join(", ")}. A timer in this state silently never runs — a common reason backups \"just stop\".`,
         evidence: broken.join("\n"),
         fix: `Inspect one with \`systemctl status ${broken[0]}\` and \`journalctl -u ${broken[0]} -b\`, then re-arm it with \`sudo systemctl restart ${broken[0]}\` (use \`systemctl --user ...\` for user timers).`,
+        confidence: "medium",
+      }));
+    } else if (unknown > 0) {
+      findings.push(finding({
+        severity: "info",
+        code: "timers/skipped",
+        title: "Some scheduled tasks could not be verified",
+        detail: `${unknown} timer(s) looked enabled but never fired, and their enabled/condition state could not be read. This is not a clean schedule check.`,
+        evidence: `${unknown} timer(s) unreadable`,
+        fix: "Run `systemctl list-timers --all` and `systemctl is-enabled <unit>` manually for the listed timers.",
         confidence: "medium",
       }));
     } else {

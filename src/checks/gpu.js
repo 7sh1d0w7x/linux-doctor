@@ -28,7 +28,8 @@ export const gpu = defineCheck({
   appliesTo: ["desktop", "laptop"],
   async run(ctx) {
     const findings = [];
-    const [lspci, lsmod, dri] = await Promise.all([
+    const [lspciBin, lspci, lsmod, dri] = await Promise.all([
+      ctx.run("command -v lspci 2>/dev/null"),
       ctx.run("lspci -nn 2>/dev/null | grep -iE 'vga|3d|display'"),
       ctx.run("lsmod 2>/dev/null | awk '{print $1}' | grep -iE '^(nvidia|nouveau|amdgpu|i915|xe)$'"),
       ctx.run("ls /dev/dri/ 2>/dev/null"),
@@ -46,7 +47,7 @@ export const gpu = defineCheck({
     const amdMod = /\bamdgpu\b/.test(loaded);
     const intelMod = /\bi915\b|\bxe\b/.test(loaded);
 
-    if (!lspci.ok) {
+    if (!lspciBin.ok) {
       findings.push(finding({
         severity: "info",
         code: "gpu/skipped",

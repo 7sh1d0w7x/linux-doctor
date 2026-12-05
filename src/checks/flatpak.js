@@ -28,7 +28,8 @@ export const flatpak = defineCheck({
 
     const res = await ctx.run("flatpak remote-ls --updates --columns=application,version 2>/dev/null", { timeoutMs: TIMEOUT_MS.DAEMON });
     if (res.missing) {
-      if (useCache) writeCache("flatpak", findings);
+      // The flatpak command is not installed: this machine does not use
+      // Flatpak, so there is nothing to report (not a "healthy" claim).
       return findings;
     }
 
@@ -37,14 +38,33 @@ export const flatpak = defineCheck({
     // table whose fields contain no "/", and the old count of lines containing
     // "/" therefore read zero on a machine with pending updates: it reported
     // "Flatpak apps are up to date" while four updates were waiting.
-    let count = lines(res.stdout).filter((l) => l.trim() !== "").length;
-    if (!res.ok && !res.stdout.trim()) {
+    let count = null;
+    if (res.ok) {
+      count = lines(res.stdout).filter((l) => l.trim() !== "").length;
+    } else {
       // Older flatpak without --columns: fall back to the table and count rows.
+      // Only a successful fallback is evidence. A failed fallback must not
+      // become "0 updates" — that was a false healthy on permission errors,
+      // missing metadata and a broken remote.
       const legacy = await ctx.run("flatpak remote-ls --updates 2>/dev/null", { timeoutMs: TIMEOUT_MS.DAEMON });
-      const rows = lines(legacy.stdout).filter(
-        (l) => l.trim() !== "" && !/^\s*(?:name|application id)\b/i.test(l) && l.trim().split(/\s+/).length >= 2,
-      );
-      count = rows.length;
+      if (legacy.ok) {
+        count = lines(legacy.stdout).filter(
+          (l) => l.trim() !== "" && !/^\s*(?:name|application id)\b/i.test(l) && l.trim().split(/\s+/).length >= 2,
+        ).length;
+      }
+    }
+
+    if (count === null) {
+      findings.push(finding({
+        severity: "info",
+        code: "flatpak/skipped",
+        title: "Flatpak updates could not be checked",
+        detail: "flatpak is installed, but neither update query returned a usable result. That is not the same as being up to date: remote metadata may be unavailable, or the command may need permissions it does not have.",
+        evidence: "flatpak: update query failed",
+        fix: "Run `flatpak remote-ls --updates` manually to see the error; refresh metadata with `flatpak update --appstream` if it is stale.",
+        confidence: "medium",
+      }));
+      return findings; // do not cache an unknown result
     }
 
     // Unused runtimes are deliberately NOT reported. flatpak's CLI exposes no

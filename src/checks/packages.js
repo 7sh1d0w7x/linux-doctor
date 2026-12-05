@@ -150,15 +150,18 @@ export const packages = defineCheck({
       if (cached) return cached;
 
       const [dpkgAudit, aptCheck] = await Promise.all([
-        ctx.run("dpkg --audit 2>&1 | head -20"),
+        ctx.run("dpkg --audit 2>&1"),
         // A depsolve of every installed package: the default 8 s cap is the
         // package-manager budget, not the generic one (see TIMEOUT_MS).
-        ctx.run("apt-get check 2>&1 | head -20", { timeoutMs: TIMEOUT_MS.PKGMGR }),
+        ctx.run("apt-get check 2>&1", { timeoutMs: TIMEOUT_MS.PKGMGR }),
       ]);
 
       const auditOut = (dpkgAudit.stdout || "").trim();
       const checkOut = (aptCheck.stdout || "").trim();
-      const hasAudit = auditOut !== "" && !/no packages/i.test(auditOut);
+      // `dpkg --audit` exits 1 when it finds a problem, so exit 1 is still
+      // usable evidence; only a fatal error (2) or a missing binary is not.
+      const auditUsable = !dpkgAudit.missing && dpkgAudit.code !== 2;
+      const hasAudit = auditUsable && auditOut !== "" && !/no packages/i.test(auditOut);
       // `apt-get check` takes the dpkg frontend lock, which an unprivileged run
       // cannot get. `2>&1` folds that refusal into the same string, and a bare
       // `E:` / `error` predicate read it as broken dependencies — so every
@@ -210,8 +213,10 @@ export const packages = defineCheck({
         return findings;
       }
 
-      // Healthy — only claim it when we actually saw the data source
-      if (!dpkgAudit.ok && !aptCheck.ok && !lockRes.ok) return findings;
+      // Healthy — only claim it when we actually saw both data sources, or
+      // when apt only refused the lock it cannot take without root. A failed
+      // apt-get check with any other error is not a clean package manager.
+      if (!auditUsable || (!aptCheck.ok && !checkNeedsRoot)) return findings;
       findings.push(finding({
         severity: "info",
         code: "packages/ok",

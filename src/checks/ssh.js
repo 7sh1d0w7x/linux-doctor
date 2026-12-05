@@ -25,6 +25,22 @@ export const ssh = defineCheck({
     }
 
     const cfg = await ctx.run("grep -rhE '^\\s*(PermitRootLogin|PasswordAuthentication)\\s+' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/ 2>/dev/null");
+    // grep exit 1 is a legitimate "no matching directive"; exit 2 means a
+    // file could not be read. Assuming OpenSSH defaults from an unreadable
+    // config produced a confident "configured reasonably" on a locked-down
+    // drop-in.
+    if (!cfg.ok && cfg.code !== 1) {
+      findings.push(finding({
+        severity: "info",
+        code: "ssh/skipped",
+        title: "SSH configuration could not be read",
+        detail: "The SSH server config and its drop-ins could not be read, so the root-login and password-authentication posture is unknown.",
+        evidence: "scanned /etc/ssh/sshd_config and /etc/ssh/sshd_config.d/",
+        fix: "Re-run as a user who can read the SSH config (often root).",
+        confidence: "medium",
+      }));
+      return findings;
+    }
     const cfgLines = lines(cfg.stdout);
     const get = (key) => {
       const vals = cfgLines.filter((l) => new RegExp(`^\\s*${key}\\s`).test(l)).map((l) => l.trim().split(/\s+/)[1]);

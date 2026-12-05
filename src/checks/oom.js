@@ -2,6 +2,7 @@
 import { lines } from "../utils.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { kernelLogReadable } from "./shared.js";
 
 /**
  * OOM kills — the #1 cause of "my app just disappeared" on 8–16 GB desktops.
@@ -13,11 +14,7 @@ export const oom = defineCheck({
   title: "Out-of-memory kills",
   category: "system",
   async run(ctx) {
-    const [hasJournal, hasDmesg] = await Promise.all([
-      ctx.run("command -v journalctl 2>/dev/null"),
-      ctx.run("command -v dmesg 2>/dev/null"),
-    ]);
-    const hasLog = hasJournal.ok || hasDmesg.ok;
+    const hasLog = await kernelLogReadable(ctx);
     const [kmsg, dmsg] = await Promise.all([
       ctx.run("journalctl -k --no-pager -n 500 2>/dev/null | grep -iE 'Out of memory|Killed process|oom-killer|oom_reaper' | tail -n 20"),
       ctx.run("dmesg 2>/dev/null | grep -iE 'Out of memory|Killed process|oom-killer' | tail -n 20"),
@@ -28,7 +25,17 @@ export const oom = defineCheck({
     const uniq = [...new Set(combined)].filter(Boolean);
 
     if (uniq.length === 0) {
-      if (!hasLog) return [];
+      if (!hasLog) {
+        return [finding({
+          severity: "info",
+          code: "oom/skipped",
+          title: "OOM log could not be read",
+          detail: "Neither the kernel journal nor dmesg is readable by this user, so out-of-memory kills could not be checked. A zero here would not mean none happened.",
+          evidence: "journalctl -k and dmesg: not readable",
+          fix: "Re-run as a user in the systemd-journal group, or with `sudo linux-doctor`.",
+          confidence: "high",
+        })];
+      }
       return [finding({
         severity: "info",
         code: "oom/ok",

@@ -107,10 +107,12 @@ export const REGISTRY = {
   "disk/skipped": { sev: ["info"], cat: "storage" },
   "raid/degraded": { sev: ["high"], cat: "storage" },
   "raid/rebuilding": { sev: ["medium"], cat: "storage" },
+  "raid/skipped": { sev: ["info"], cat: "storage" },
   "raid/ok": { sev: ["info"], cat: "storage" },
   "fs/btrfs-errors": { sev: ["high"], cat: "storage" },
   "fs/io-errors": { sev: ["high"], cat: "storage" },
   "fs/ok": { sev: ["info"], cat: "storage" },
+  "fs/skipped": { sev: ["info"], cat: "storage" },
   "fs/readonly-remount": { sev: ["high"], cat: "storage" },
   "inodes/full": { sev: ["high", "medium"], cat: "storage" },
   "inodes/skipped": { sev: ["info"], cat: "storage" },
@@ -120,6 +122,7 @@ export const REGISTRY = {
   "firmware/pending": { sev: ["medium"], cat: "system" },
   "flatpak/none": { sev: ["info"], cat: "packages" },
   "flatpak/pending": { sev: ["info", "medium"], cat: "packages" },
+  "flatpak/skipped": { sev: ["info"], cat: "packages" },
   // flatpak/unused-runtimes is intentionally absent: the CLI exposes no
   // read-only way to know which runtimes are unused (see src/checks/flatpak.js).
   "fstrim/disabled": { sev: ["medium"], cat: "storage" },
@@ -191,6 +194,7 @@ export const REGISTRY = {
   // oom / orphans / processes
   "oom/kills": { sev: ["medium", "high"], cat: "stability" },
   "oom/ok": { sev: ["info"], cat: "stability" },
+  "oom/skipped": { sev: ["info"], cat: "stability" },
   "orphans/many": { sev: ["medium"], cat: "system" },
   "orphans/none": { sev: ["info"], cat: "system" },
   "orphans/some": { sev: ["info"], cat: "system" },
@@ -223,9 +227,11 @@ export const REGISTRY = {
   "snap/no-timer": { sev: ["medium"], cat: "packages" },
   "snap/ok": { sev: ["info"], cat: "packages" },
   "snap/pending": { sev: ["info", "medium"], cat: "packages" },
+  "snap/skipped": { sev: ["info"], cat: "packages" },
   "ssh/ok": { sev: ["info"], cat: "security" },
   "ssh/root-login": { sev: ["medium"], cat: "security" },
   "ssh/root-password": { sev: ["high"], cat: "security" },
+  "ssh/skipped": { sev: ["info"], cat: "security" },
   "suspend/failed": { sev: ["medium"], cat: "system" },
   // thermal / timers / updates / wayland / zram
   "thermal/hot": { sev: ["high"], cat: "hardware" }, // sustained >95°C risks hardware damage

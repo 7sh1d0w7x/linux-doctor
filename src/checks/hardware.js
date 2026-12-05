@@ -2,7 +2,7 @@
 import { journalLines } from "../utils.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
-import { classifyHardwareLine } from "./shared.js";
+import { classifyHardwareLine, kernelLogReadable } from "./shared.js";
 
 /**
  * Checks the kernel log for hardware errors: machine check exceptions (MCE —
@@ -23,8 +23,7 @@ export const hardware = defineCheck({
     // nothing matches, so its status means "found something", not "could read
     // the log" — and using it as the readability gate made the healthy case
     // silent on a machine with no MCE/EDAC line at all.
-    const readable = await ctx.run("command -v journalctl 2>/dev/null");
-    const logReadable = readable.ok && readable.stdout.trim() !== "";
+    const logReadable = await kernelLogReadable(ctx);
     if (!logReadable) {
       findings.push(finding({
         severity: "info",

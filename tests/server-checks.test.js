@@ -226,3 +226,15 @@ test("containers: exit 130 (Ctrl-C / SIGINT) is also a plain stop", async () => 
   const findings = await containers.run(ctx);
   assert.ok(!findings.some((f) => f.code === "containers/dead"), "130 is SIGINT");
 });
+
+test("raid: a zpool whose status cannot be read is a skip, not healthy", async () => {
+  const ctx = stubCtx({
+    "cat /proc/mdstat 2>/dev/null": "",
+    "command -v zpool 2>/dev/null": "/usr/sbin/zpool\n",
+    "zpool list -H -o name 2>/dev/null": "tank\n",
+  });
+  const findings = await raid.run(ctx);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].code, "raid/skipped");
+  assert.doesNotMatch(findings[0].title, /healthy/i);
+});
