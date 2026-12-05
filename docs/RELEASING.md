@@ -24,10 +24,10 @@ git push origin vX.Y.Z                       # 6. triggers release.yml
    `npx linux-doctor` on an old version: only 0.2.0, 0.2.1 and 0.6.0 ever
    reached the registry.
 9. Bump downstream: OBS (new tarball + spec, see packaging/README.md). For AUR
-   (once registration reopens): put the tarball's real sha256 into
-   `packaging/aur/PKGBUILD` and regenerate the pair with
-   `makepkg --printsrcinfo > packaging/aur/.SRCINFO`, since both ship SKIP until
-   then. AppImageHub needs nothing: it tracks channels, not versions.
+   (once registration reopens): the PKGBUILD and .SRCINFO already carry the tag
+   tarball's real sha256, so push the pair as-is and rebuild the `.SRCINFO` with
+   `makepkg --printsrcinfo` if the source changes. AppImageHub needs nothing: it
+   tracks channels, not versions.
 10. Verify what users will get:
 
 ```bash

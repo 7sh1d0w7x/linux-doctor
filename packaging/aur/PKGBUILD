@@ -19,7 +19,7 @@ url="https://github.com/7sh1d0w7x/linux-doctor"
 license=('GPL-3.0-or-later')
 depends=('nodejs>=20')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/7sh1d0w7x/linux-doctor/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('f338c57c6a0862c72aacd0cca9bb5c8130eb78a019205b1f4fb401d52c16d934')
 
 package() {
   # GitHub tag tarballs extract to $srcdir/linux-doctor-$pkgver/; an npm
