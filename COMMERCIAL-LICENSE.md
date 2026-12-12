@@ -1,4 +1,4 @@
-# Linux Doctor — editions & tiers
+# LinVisor — editions & tiers
 
 The repository you are looking at **is** the Free edition: the whole product
 for everyday users, GPL-3.0-or-later, forever. There is no crippled code here,
@@ -22,7 +22,7 @@ Every tier includes everything to its left.
 
 ## How Pro is distributed (open-core)
 
-Linux Doctor Pro is a separate, proprietary package (`@linux-doctor/pro`).
+LinVisor Pro is a separate, proprietary package (`@linvisor/pro`).
 It is intentionally **not** on npm's public registry and not in any public
 repository — that is what makes it genuinely unavailable for free:
 
@@ -30,12 +30,12 @@ repository — that is what makes it genuinely unavailable for free:
   signed download link) and install over this edition:
   ```bash
   npm login --registry=https://npm.pkg.github.com   # buyer token
-  npm i -g @linux-doctor/pro
+  npm i -g @linvisor/pro
   ```
 - The free core auto-discovers the installed module; air-gapped machines can
   point at its entry file directly:
   ```bash
-  export LINUX_DOCTOR_PRO_MODULE=/opt/linux-doctor/pro/index.mjs
+  export LINVISOR_PRO_MODULE=/opt/linvisor/pro/index.mjs
   ```
 - License keys are verified inside the Pro package (the signing secret never
   touches open source). Keys are tied to the subscriber, not the machine.
@@ -56,5 +56,5 @@ what each tier offers; it never ships its code.
 
 ## Contact
 
-Open an issue on [GitHub](https://github.com/7sh1d0w7x/linux-doctor/issues)
+Open an issue on [GitHub](https://github.com/7sh1d0w7x/linvisor/issues)
 or email the maintainer for pricing and terms.

@@ -65,7 +65,7 @@ test("update-check: opting in makes the automatic check run once, for the curren
   assert.equal(api.autoUpdateEnabled(), true);
   assert.equal(await api.maybeAutoCheck("0.9.0"), "newer");
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /api\.github\.com\/repos\/7sh1d0w7x\/linux-doctor\/releases\/latest/);
+  assert.match(calls[0].url, /api\.github\.com\/repos\/7sh1d0w7x\/linvisor\/releases\/latest/);
   assert.match(String(calls[0].opts?.headers?.Accept || ""), /github/);
 });
 

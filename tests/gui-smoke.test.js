@@ -87,7 +87,7 @@ function makeSandbox({ staticData }) {
 
 const sampleReport = () => ({
   schemaVersion: 1,
-  tool: "linux-doctor",
+  tool: "linvisor",
   version: "0.3.0",
   generatedAt: new Date().toISOString(),
   score: 70,

@@ -54,7 +54,7 @@ function setupThresholds() {
     threshBody.querySelectorAll("input[data-k]").forEach(inp => { const k = inp.dataset.k; const v = Number(inp.value); if (Number.isFinite(v)) data[k] = v; });
     await copyText(JSON.stringify({ thresholds: data }, null, 2));
     threshMsg.textContent = "\u2713 Copied JSON";
-    showToast("\u2713 Thresholds JSON copied \u2014 paste into ~/.config/linux-doctor/config.json");
+    showToast("\u2713 Thresholds JSON copied \u2014 paste into ~/.config/linvisor/config.json");
     setTimeout(() => threshMsg.textContent = "", 1500);
   });
 

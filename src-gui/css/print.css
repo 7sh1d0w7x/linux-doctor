@@ -18,6 +18,6 @@
   /* Keep the brand mark and health colors in print — browsers strip
      backgrounds by default and may drop var()-driven fills. */
   .logo, .pulse-live, .pulse-dot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .logo svg path { stroke: #0e9c5a !important; }   /* fixed brand green on paper */
+  .logo svg path { stroke: #08233E !important; }   /* Midnight navy on paper */
   .pulse-track { stroke: #e5e5e5 !important; }
 }

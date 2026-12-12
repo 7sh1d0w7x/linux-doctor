@@ -1,13 +1,13 @@
 [package]
-name = "linux-doctor"
+name = "linvisor"
 version = "0.9.2"
-description = "Linux Doctor desktop app — read-only health checks for your Linux system"
+description = "LinVisor desktop app — read-only health checks for your Linux system"
 edition = "2021"
 
 # The Rust side is intentionally a thin shell: all check logic lives in the
-# Node CLI (bin/doctor.js), which the app runs and renders. No duplication.
+# Node CLI (bin/linvisor.js), which the app runs and renders. No duplication.
 [lib]
-name = "linux_doctor_lib"
+name = "linvisor_lib"
 crate-type = ["lib"]
 
 [build-dependencies]

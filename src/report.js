@@ -75,7 +75,7 @@ export async function renderReport(findings, { aiSummary, system, score, scoreDe
   const info = system;
   const out = [];
 
-  out.push("🩺 Linux Doctor");
+  out.push("🩺 LinVisor");
   out.push("==============");
   out.push(`System: ${info.distro} · Kernel ${info.kernel} · ${info.cores} core(s) · up ${info.uptime}`);
   if (info.immutable) out.push(`Note: this is an immutable (${info.atomic?.variant || "ostree"}) system; the root filesystem is virtual, so a 100% root is expected and normal. Updates apply atomically via ${info.atomic?.pkg === "rpm-ostree" ? "rpm-ostree" : "the image system"}.`);
@@ -231,8 +231,8 @@ export async function renderReport(findings, { aiSummary, system, score, scoreDe
   }
 
   out.push("──────────────────────────────");
-  out.push("Linux Doctor only reads system information — it never modifies anything.");
-  out.push("Report bugs or request checks at: github.com/7sh1d0w7x/linux-doctor");
+  out.push("LinVisor only reads system information — it never modifies anything.");
+  out.push("Report bugs or request checks at: github.com/7sh1d0w7x/linvisor");
   return out.join("\n");
 }
 
@@ -243,7 +243,7 @@ export async function renderReport(findings, { aiSummary, system, score, scoreDe
  */
 export function renderTodo(findings) {
   const out = [];
-  out.push("# linux-doctor --todo");
+  out.push("# linvisor --todo");
   out.push("# Steps to fix the issues found: needs-a-human-now first, then worst first.");
   out.push("");
   // Urgency leads, severity follows. A 7-day certificate is a higher severity
@@ -280,7 +280,7 @@ export function renderTodo(findings) {
 export function renderPlain(findings, { system, score, scoreBreakdown = [], scoreDelta, newCount, fixedCount, unchanged = 0, ignoredCount = 0, checkErrors = [], checksRun, checksSkipped, checksAtomicSkipped = 0, skippedChecks = [], historyDisabled = false, history = [], firstRun = false } = {}) {
   const flat = (s) => String(s ?? "").replace(/\t/g, " ").replace(/\s*\n\s*/g, " | ").trim();
   const out = [];
-  out.push("# linux-doctor");
+  out.push("# linvisor");
   if (system) out.push(`# system: ${system.distro} · kernel ${system.kernel} · ${system.cores} core(s) · up ${system.uptime}`);
   if (typeof score === "number") {
     const delta = typeof scoreDelta === "number" ? (scoreDelta >= 0 ? ` (+${scoreDelta})` : ` (${scoreDelta})`) : "";
@@ -330,7 +330,7 @@ export function renderPlain(findings, { system, score, scoreBreakdown = [], scor
 export function renderJson(findings, system = null, extra = {}) {
   const payload = {
     schemaVersion: 1,
-    tool: "linux-doctor",
+    tool: "linvisor",
     version: pkg.version,
     generatedAt: new Date().toISOString(),
     findings,

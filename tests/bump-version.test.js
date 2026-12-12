@@ -44,10 +44,10 @@ test("bump-version: the AUR pair is bumped together", () => {
   assert.equal(srcinfo.length, 1, ".SRCINFO must be bumped alongside it");
 });
 
-const METAINFO = "packaging/com.zshadow7x.linuxdoctor.metainfo.xml";
+const METAINFO = "packaging/com.zshadow7x.linvisor.metainfo.xml";
 const RELEASES = `  <releases>
     <release version="0.6.0" date="2026-09-13">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.6.0</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.6.0</url>
     </release>
   </releases>
 </component>
@@ -57,20 +57,20 @@ const RELEASES = `  <releases>
 test("bump-version: both RPM specs are bumped", () => {
   // The OBS spec lives under packaging/obs/ and was not in the script's list,
   // so 0.7.1 shipped with an OBS spec still on 0.6.0.
-  assert.ok(paths.includes("packaging/linux-doctor.spec"), "the git rpm spec");
-  assert.ok(paths.includes("packaging/obs/linux-doctor.spec"), "the OBS spec");
+  assert.ok(paths.includes("packaging/linvisor.spec"), "the git rpm spec");
+  assert.ok(paths.includes("packaging/obs/linvisor.spec"), "the OBS spec");
 });
 
 test("bump-version: the AUR .SRCINFO source carries the current version", () => {
   // pkgver was bumped but the source line stayed on v0.6.0, so pkgver 0.7.1 sat
   // next to an old tarball — makepkg and the AUR reject the pair.
   assert.ok(
-    source.includes("source = linux-doctor-${version}.tar.gz::"),
+    source.includes("source = linvisor-${version}.tar.gz::"),
     "the script must rewrite the .SRCINFO source line, or pkgver and source drift",
   );
   const src = readFileSync(join(ROOT, "packaging/aur/.SRCINFO"), "utf8");
   const pkgver = src.match(/pkgver = ([\d.]+)/)[1];
-  assert.ok(src.includes(`linux-doctor-${pkgver}.tar.gz`), `.SRCINFO source must match pkgver ${pkgver}`);
+  assert.ok(src.includes(`linvisor-${pkgver}.tar.gz`), `.SRCINFO source must match pkgver ${pkgver}`);
 });
 
 test("bump-version: the AppStream release list is bumped too", () => {

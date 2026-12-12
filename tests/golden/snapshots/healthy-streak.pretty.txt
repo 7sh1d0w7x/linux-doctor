@@ -1,4 +1,4 @@
-🩺 Linux Doctor
+🩺 LinVisor
 ==============
 System: Fedora 43 · Kernel 6.12.0 · 8 core(s) · up 3d
 
@@ -9,5 +9,5 @@ SINCE LAST RUN   no change
 Ran 36 check(s) (1 skipped).
 
 ──────────────────────────────
-Linux Doctor only reads system information — it never modifies anything.
-Report bugs or request checks at: github.com/7sh1d0w7x/linux-doctor
+LinVisor only reads system information — it never modifies anything.
+Report bugs or request checks at: github.com/7sh1d0w7x/linvisor

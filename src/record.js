@@ -3,7 +3,7 @@
  * Command recorder — captures a real machine's command outputs so a run can be
  * replayed later as a regression fixture.
  *
- * Enabled with `LINUX_DOCTOR_RECORD=<path>`, which is a contribution tool, not
+ * Enabled with `LINVISOR_RECORD=<path>`, which is a contribution tool, not
  * part of the normal surface: it changes nothing a check sees (the wrapper
  * returns the same result the real run would), and it only ever writes one file.
  *
@@ -26,9 +26,9 @@ import { scrub } from "./support.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
-/** The `LINUX_DOCTOR_RECORD` target, or null when recording is off. */
+/** The `LINVISOR_RECORD` target, or null when recording is off. */
 export function recordPath(env = process.env) {
-  const raw = env.LINUX_DOCTOR_RECORD;
+  const raw = env.LINVISOR_RECORD;
   return raw && raw.trim() ? raw.trim() : null;
 }
 
@@ -136,7 +136,7 @@ export function createRecorder(baseRun, redactOptions = {}) {
 
     const fixture = {
       schemaVersion: 1,
-      kind: "linux-doctor-fixture",
+      kind: "linvisor-fixture",
       captured: new Date().toISOString().slice(0, 10),
       tool: pkg.version,
       system: {
@@ -149,7 +149,7 @@ export function createRecorder(baseRun, redactOptions = {}) {
         atomicVariant: system.atomicVariant ?? null,
         osRelease: system.osRelease,
       },
-      note: "Recorded from a real machine with LINUX_DOCTOR_RECORD. Outputs are scrubbed (host, user, IP, MAC, UUID, serial, email) but review the diff before committing.",
+      note: "Recorded from a real machine with LINVISOR_RECORD. Outputs are scrubbed (host, user, IP, MAC, UUID, serial, email) but review the diff before committing.",
       commands: cassette,
       expected,
     };

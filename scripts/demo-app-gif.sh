@@ -7,7 +7,7 @@
 # ImageMagick `import`, and assembled with ffmpeg.
 #
 # Requirements: Xvfb, openbox, xdotool, ImageMagick (import), ffmpeg, and a
-# built app binary (src-tauri/target/release/linux-doctor, or APP=...).
+# built app binary (src-tauri/target/release/linvisor, or APP=...).
 # On immutable distros, install the first four in a toolbox and run with
 # TOOLBOX=<name>; ffmpeg runs on the host.
 #
@@ -25,7 +25,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-"$ROOT/docs/screenshots/app.gif"}
-APP=${APP:-"$ROOT/src-tauri/target/release/linux-doctor"}
+APP=${APP:-"$ROOT/src-tauri/target/release/linvisor"}
 FRAMES_DIR="$ROOT/.demo-app-frames"
 FPS=8
 SCREEN=${SCREEN:-1400x860}
@@ -93,7 +93,7 @@ capture() {
   fi
   local id="" i=0
   for i in $(seq 1 90); do
-    id=$(xdotool search --name "Linux Doctor" 2>/dev/null | head -1 || true)
+    id=$(xdotool search --name "LinVisor" 2>/dev/null | head -1 || true)
     [ -n "$id" ] && break
     sleep 1
   done

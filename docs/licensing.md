@@ -1,6 +1,6 @@
 # What the GPL allows (and requires)
 
-Linux Doctor is **GPL-3.0-or-later** (see [../LICENSE](../LICENSE)). This page
+LinVisor is **GPL-3.0-or-later** (see [../LICENSE](../LICENSE)). This page
 sets out the permissions and obligations that license carries for anyone who
 uses, forks, or redistributes it.
 
@@ -33,7 +33,7 @@ long as the licensee complies.
 
 ## What the GPL does NOT grant
 
-- **No brand rights** — the "Linux Doctor" name and logo are *not* licensed. A
+- **No brand rights** — the "LinVisor" name and logo are *not* licensed. A
   fork must not present itself as the official project; see
   [trademark.md](trademark.md).
 - **No warranty / no liability** — provided "as is".

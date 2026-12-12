@@ -2,8 +2,8 @@
 /**
  * Pro licensing — public side.
  *
- * This repository is the FREE edition. Linux Doctor Pro ships as a separate,
- * proprietary add-on package ("@linux-doctor/pro", never published openly);
+ * This repository is the FREE edition. LinVisor Pro ships as a separate,
+ * proprietary add-on package ("@linvisor/pro", never published openly);
  * all key signing/verification lives THERE, where the signing secret can
  * actually be kept private. Here we only relay what the installed module
  * reports: without it, this is a fully-functional free product and the
@@ -36,12 +36,12 @@ export function proInfo() {
       tier: null,
       sub: null,
       expiresAt: null,
-      reason: "Linux Doctor Pro is not installed — it ships as a separate add-on (see README #tiers)",
+      reason: "LinVisor Pro is not installed — it ships as a separate add-on (see README #tiers)",
     };
   }
   const key = configuredKey();
   if (!key) {
-    return { active: false, tier: null, sub: null, expiresAt: null, reason: "no license key configured (set LINUX_DOCTOR_LICENSE or config.licenseKey)" };
+    return { active: false, tier: null, sub: null, expiresAt: null, reason: "no license key configured (set LINVISOR_LICENSE or config.licenseKey)" };
   }
   try {
     return proState().licensing.info(key);

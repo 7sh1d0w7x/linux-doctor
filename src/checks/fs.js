@@ -58,7 +58,7 @@ export const fs = defineCheck({
           title: "Filesystem log could not be read",
           detail: "Neither the kernel journal nor dmesg is readable by this user, so filesystem I/O errors could not be checked. A zero here would not mean the filesystem is healthy.",
           evidence: "journalctl -k and dmesg: not readable",
-          fix: "Re-run as a user in the systemd-journal group, or with `sudo linux-doctor`.",
+          fix: "Re-run as a user in the systemd-journal group, or with `sudo linvisor`.",
           confidence: "high",
         })];
       }

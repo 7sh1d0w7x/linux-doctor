@@ -1,6 +1,6 @@
 # Packaging
 
-linux-doctor is pure Node.js with zero runtime dependencies, which makes it
+linvisor is pure Node.js with zero runtime dependencies, which makes it
 trivial to package. This directory holds the starting points; the canonical
 artifact for every channel is the npm tarball from `npm pack` at a release
 tag (it ships `bin/`, `src/`, and `src-gui/index.html` — the page the `--web`
@@ -9,7 +9,7 @@ dashboard needs at load time).
 ## Build the tarball
 
 `npm pack` produces a `.tgz` whose contents live under a `package/` directory
-(it does not extract to `linux-doctor-$VERSION/`). Both the PKGBUILD and the
+(it does not extract to `linvisor-$VERSION/`). Both the PKGBUILD and the
 RPM spec in this directory already account for that layout — `-n package` in
 %setup, `$srcdir/package` in `package()`. If you prefer a plain root tar
 instead, repack it:
@@ -17,29 +17,29 @@ instead, repack it:
 ```bash
 VERSION=0.2.0
 npm pack
-tar -xzf linux-doctor-$VERSION.tgz
-mv package linux-doctor-$VERSION
-tar -czf linux-doctor-$VERSION.tar.gz linux-doctor-$VERSION
-rm -rf linux-doctor-$VERSION
+tar -xzf linvisor-$VERSION.tgz
+mv package linvisor-$VERSION
+tar -czf linvisor-$VERSION.tar.gz linvisor-$VERSION
+rm -rf linvisor-$VERSION
 ```
 
 ## Arch Linux (AUR)
 
-`PKGBUILD` installs to `/usr/lib/linux-doctor` and symlinks
-`/usr/bin/linux-doctor`. To publish:
+`PKGBUILD` installs to `/usr/lib/linvisor` and symlinks
+`/usr/bin/linvisor`. To publish:
 
 ```bash
-git clone ssh://aur@aur.archlinux.org/linux-doctor.git /tmp/aur
+git clone ssh://aur@aur.archlinux.org/linvisor.git /tmp/aur
 cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO /tmp/aur/
 # bump pkgver + sha256sums first (see the header comment in the PKGBUILD), then:
 cd /tmp/aur && makepkg -f && makepkg --printsrcinfo > .SRCINFO
-git add . && git commit -m "linux-doctor 0.6.0" && git push
+git add . && git commit -m "linvisor 0.6.0" && git push
 ```
 
 ## Alpine Linux
 
 `alpine/APKBUILD` builds the CLI with `abuild`, installs it to
-`/usr/lib/linux-doctor` and symlinks `/usr/bin/linux-doctor`. It is not in a
+`/usr/lib/linvisor` and symlinks `/usr/bin/linvisor`. It is not in a
 public Alpine repository yet, so build it from this directory:
 
 ```bash
@@ -47,7 +47,7 @@ public Alpine repository yet, so build it from this directory:
 apk add abuild build-base nodejs
 abuild-keygen -a -n
 abuild -r
-apk add --allow-untrusted ~/packages/*/*/linux-doctor-*.apk
+apk add --allow-untrusted ~/packages/*/*/linvisor-*.apk
 ```
 
 `sha512sums` must be recomputed after each tag: the source URL embeds
@@ -60,26 +60,26 @@ Verified 2026-11-18 in `alpine:3.22`: build, `apk add`, `--version` and
 
 ## Fedora / RHEL (COPR)
 
-`linux-doctor.spec` is a working noarch spec. To build on COPR:
+`linvisor.spec` is a working noarch spec. To build on COPR:
 
 ```bash
-copr-cli create linux-doctor --chroot fedora-42-x86_64
+copr-cli create linvisor --chroot fedora-42-x86_64
 # Source0 in the spec is the release tarball URL, so COPR fetches it directly:
-copr-cli build linux-doctor packaging/linux-doctor.spec
+copr-cli build linvisor packaging/linvisor.spec
 ```
 
-(Or, with the tarball in `~/rpmbuild/SOURCES/`: `rpmbuild -ba packaging/linux-doctor.spec`.)
+(Or, with the tarball in `~/rpmbuild/SOURCES/`: `rpmbuild -ba packaging/linvisor.spec`.)
 
 ## openSUSE Build Service (OBS) — COPR without a Fedora account
 
 OBS builds the same spec for Fedora/RHEL/openSUSE and hosts the repository, so
 users add it and update with their package manager. Live project:
-`home:7sh1d0w7x:linux-doctor`.
+`home:7sh1d0w7x:linvisor`.
 
 ```bash
 sudo dnf config-manager --add-repo \
-  https://download.opensuse.org/repositories/home:/7sh1d0w7x:/linux-doctor/Fedora_42/home:7sh1d0w7x:linux-doctor.repo
-sudo dnf install linux-doctor
+  https://download.opensuse.org/repositories/home:/7sh1d0w7x:/linvisor/Fedora_42/home:7sh1d0w7x:linvisor.repo
+sudo dnf install linvisor
 ```
 
 Package files: [`obs/`](obs/README.md); publishing steps in
@@ -90,27 +90,27 @@ Package files: [`obs/`](obs/README.md); publishing steps in
 A `deb` needs a proper maintainer setup (`debian/` control files + `dpkg-buildpackage`).
 The easiest path for now: the npm tarball plus a `/usr/bin` symlink, or a
 `.deb` generated from the same layout as the RPM spec (install to
-`/usr/lib/linux-doctor`).
+`/usr/lib/linvisor`).
 
 ## GUI: .desktop launcher
 
-The Tauri app (`npm run gui:build`) produces a binary named `linux-doctor` and
+The Tauri app (`npm run gui:build`) produces a binary named `linvisor` and
 the deb/rpm bundles it generates carry their own `.desktop` entry. For the
 AppImage (which has no menu entry by default) or manual installs, ship the
 launcher in this directory:
 
 ```bash
-install -Dm644 packaging/linux-doctor.desktop ~/.local/share/applications/linux-doctor.desktop
-install -Dm644 src-tauri/icons/128x128.png ~/.local/share/icons/hicolor/128x128/apps/linux-doctor.png
+install -Dm644 packaging/linvisor.desktop ~/.local/share/applications/linvisor.desktop
+install -Dm644 src-tauri/icons/128x128.png ~/.local/share/icons/hicolor/128x128/apps/linvisor.png
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
 ```
 
-The desktop file expects the `linux-doctor` GUI binary on `PATH`, and the app
+The desktop file expects the `linvisor` GUI binary on `PATH`, and the app
 itself needs `node` on `PATH` (see the README) to run the checks.
 
 ## No Node on the target? (optional)
 
-For environments without Node ≥ 20, `bun build --compile bin/doctor.js -o linux-doctor`
+For environments without Node ≥ 20, `bun build --compile bin/linvisor.js -o linvisor`
 produces a single self-contained binary (evaluate size/startup before
 committing to it). Node remains the primary, tested runtime.
 
@@ -125,8 +125,8 @@ committing to it). Node remains the primary, tested runtime.
 
 ## AppStream / software centers
 
-`com.zshadow7x.linuxdoctor.metainfo.xml` is the AppStream component for the
-desktop app (id `com.zshadow7x.linuxdoctor`). It is embedded into the
+`com.zshadow7x.linvisor.metainfo.xml` is the AppStream component for the
+desktop app (id `com.zshadow7x.linvisor`). It is embedded into the
 `.deb`/`.rpm`/AppImage by `src-tauri/tauri.conf.json` (`bundle.linux.*.files`)
 together with the app-id-named icons in `icons/`, so GNOME Software and KDE
 Discover can show name, description, screenshots and release notes.
@@ -136,8 +136,8 @@ Discover can show name, description, screenshots and release notes.
   deb/rpm menu entry; it fixes `Categories=` (Tauri leaves it empty by
   default) and sets `StartupWMClass`.
 - Known Tauri limitation: the generated desktop file is named after
-  `productName` (`Linux Doctor.desktop`), not the app-id. Flathub and the
-  `packaging/com.zshadow7x.linuxdoctor.desktop` entry use the app-id name;
+  `productName` (`LinVisor.desktop`), not the app-id. Flathub and the
+  `packaging/com.zshadow7x.linvisor.desktop` entry use the app-id name;
   for the deb/rpm the `<launchable>` may not link in every software center.
 
 ## AppImageHub
@@ -150,14 +150,14 @@ renaming Tauri's output. Submit:
 
 ```bash
 # fork github.com/AppImage/appimage.github.io and add the file to data/
-cp packaging/appimagehub/Linux_Doctor /tmp/appimagehub-data/Linux_Doctor
+cp packaging/appimagehub/LinVisor /tmp/appimagehub-data/LinVisor
 ```
 
 AppImageHub then discovers the AppImage from the GitHub releases.
 
 ## Flathub / Flatpak — intentionally not a target
 
-Linux Doctor is a **system diagnostic**: its checks read the host's systemd,
+LinVisor is a **system diagnostic**: its checks read the host's systemd,
 journal, SMART data, package databases, `/proc` and `/sys`, and run host
 commands. A Flatpak sandbox hides exactly those, so a Flathub build would
 report mostly skipped or failed checks — a broken product, not a packaged one.

@@ -190,7 +190,8 @@ export const crash = defineCheck({
       const name = app[1]
         .replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
         .replace(/^gnome-/, "");
-      return name;
+      // Cores captured before the rename carry the old cgroup name.
+      return name === "Linux Doctor" ? "LinVisor" : name;
     }
 
     if (exes.length) {

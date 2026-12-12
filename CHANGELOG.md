@@ -1,8 +1,28 @@
 # Changelog
 
-All notable changes to Linux Doctor are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/) and versioning follows
-[SemVer](https://semver.org/).
+All notable changes to LinVisor (formerly Linux Doctor) are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/) and
+versioning follows [SemVer](https://semver.org/).
+
+## [Unreleased] — LinVisor rebrand
+
+### Changed
+
+- The product is now **LinVisor** (capital L and V), with the descriptor
+  **Evidence-driven Linux diagnostics** and the tagline **Inspect. Understand.
+  Act.**
+- New primary command: `linvisor`. The old `linux-doctor` command remains a
+  working alias.
+- New primary environment namespace: `LINVISOR_*`. Existing `LINUX_DOCTOR_*`
+  variables remain read-only fallbacks.
+- New XDG paths: `~/.config/linvisor`, `~/.local/share/linvisor` and
+  `~/.cache/linvisor`. Existing `linux-doctor` config, history and plugin
+  directories are read during the transition; config/history migrate on the
+  next write.
+- New desktop identity: `LinVisor`, `linvisor-app` and
+  `com.zshadow7x.linvisor`, with the V1 brand assets and app icons.
+- The user systemd timer is now `linvisor.timer`; installing or uninstalling it
+  disables and removes the old `linux-doctor.timer` units.
 
 ## [0.9.2] - 2026-12-05
 
@@ -1162,10 +1182,10 @@ All notable changes to Linux Doctor are documented here. The format follows
   ignore unknown properties.
 - **Open-core split (Pro is no longer in this repository)**: the five premium
   checks, all key-signing crypto, and `--license-gen` have moved to the
-  separate proprietary package `@linux-doctor/pro`, distributed only through
+  separate proprietary package `@linvisor/pro`, distributed only through
   private channels (GitHub Packages buyer tokens or signed downloads). The
   free edition now discovers an installed Pro module automatically
-  (`@linux-doctor/pro`, or `LINUX_DOCTOR_PRO_MODULE=/path/index.mjs` for
+  (`@linvisor/pro`, or `LINUX_DOCTOR_PRO_MODULE=/path/index.mjs` for
   air-gapped machines) and injects its core primitives via
   `init(core) → { checks, licensing }`. Consequences:
   - Pro is genuinely unavailable for free — no public secret, no self-minted

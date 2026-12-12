@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Optional Linux Doctor Pro module discovery.
+ * Optional LinVisor Pro module discovery.
  *
  * Pro is a separate, proprietary distribution — it is NOT part of this
  * repository (open-core). This loader is the ONLY bridge: it looks for an
@@ -9,9 +9,10 @@
  * imports core file paths).
  *
  * Discovery order:
- *   1. $LINUX_DOCTOR_PRO_MODULE — path to the module's entry file (handy for
+ *   1. $LINVISOR_PRO_MODULE — path to the module's entry file (handy for
  *      air-gapped installs and tests)
- *   2. "@linux-doctor/pro" — the installed npm package
+ *   2. "@linvisor/pro" — the installed npm package, with
+ *      "@linux-doctor/pro" as a rename-compatible fallback
  *
  * With neither present the run simply proceeds as the free edition; a missing
  * module is silent (that is the default state of the world), while an
@@ -21,6 +22,7 @@ import { run, lines, num, shq, journalLines, parseSize, fmtBytes, plural, TIMEOU
 import { defineCheck } from "./checks/define.js";
 import { configuredKey } from "./config.js";
 import { finding } from "./findings.js";
+import { envValue } from "./env.js";
 
 /** Primitives handed to the Pro module so it never imports core paths. */
 export const CORE_API = {
@@ -66,23 +68,29 @@ export async function loadProModule() {
   if (state.loaded) return state;
   state.loaded = true;
 
-  const explicit = process.env.LINUX_DOCTOR_PRO_MODULE;
-  const spec = explicit || "@linux-doctor/pro";
-  try {
-    const mod = await import(spec);
-    const api = typeof mod.init === "function" ? mod.init(CORE_API) : mod;
-    if (!Array.isArray(api.checks)) throw new Error('Pro module must expose { checks } via init()');
-    for (const c of api.checks) {
-      if (!c || typeof c.id !== "string" || typeof c.run !== "function") {
-        throw new Error(`Pro module exposed an invalid check: ${c && c.id}`);
+  const explicit = envValue("PRO_MODULE");
+  const specs = explicit ? [explicit] : ["@linvisor/pro", "@linux-doctor/pro"];
+  let lastError = null;
+  for (const spec of specs) {
+    try {
+      const mod = await import(spec);
+      const api = typeof mod.init === "function" ? mod.init(CORE_API) : mod;
+      if (!Array.isArray(api.checks)) throw new Error('Pro module must expose { checks } via init()');
+      for (const c of api.checks) {
+        if (!c || typeof c.id !== "string" || typeof c.run !== "function") {
+          throw new Error(`Pro module exposed an invalid check: ${c && c.id}`);
+        }
       }
+      state.checks = api.checks;
+      state.licensing = typeof api.licensing === "object" && api.licensing ? api.licensing : null;
+      return state;
+    } catch (err) {
+      lastError = err;
+      if (explicit) break;
     }
-    state.checks = api.checks;
-    state.licensing = typeof api.licensing === "object" && api.licensing ? api.licensing : null;
-  } catch (err) {
-    // Absent module = the normal free-edition world: stay silent about it.
-    // An explicitly configured path that fails IS worth reporting.
-    if (explicit) state.error = `${err?.message || err} (LINUX_DOCTOR_PRO_MODULE=${explicit})`;
   }
+  // Absent module = the normal free-edition world: stay silent about it.
+  // An explicitly configured path that fails IS worth reporting.
+  if (explicit) state.error = `${lastError?.message || lastError} (LINVISOR_PRO_MODULE=${explicit})`;
   return state;
 }

@@ -15,7 +15,7 @@ CHANGELOG entry that says so):
 | Exit codes | `0` nothing serious, `1` high/medium findings, `2` errors | [docs/cli.md](cli.md) |
 | JSON report | `schemaVersion: 1`, top-level keys, types | `--schema`, `src/schema.js` |
 | Finding codes | the stable identity (`disk/full`, `fs/btrfs-errors`) | [docs/checks.md](checks.md), pinned by `tests/codes-registry.test.js` |
-| Config file | documented keys in `~/.config/linux-doctor/config.json` (ignore list, thresholds) | [docs/configuration.md](configuration.md) |
+| Config file | documented keys in `~/.config/linvisor/config.json` (ignore list, thresholds) | [docs/configuration.md](configuration.md) |
 | Threshold names | the keys accepted by the config and `--thresholds-set` | [docs/configuration.md](configuration.md) |
 | Check (plugin) shape | `id`, `title`, `category`, `appliesTo`, `run(ctx)` and the finding fields | [docs/configuration.md](configuration.md#plugins-custom-checks) |
 | Pro loader contract | `init(core) → { checks, licensing }` | [CONTRIBUTING.md](../CONTRIBUTING.md) |
@@ -28,7 +28,7 @@ new again, so a rename is a breaking change even though it looks cosmetic.
 
 ### The JSON report
 
-The schema ships with the tool (`linux-doctor --schema`) and its policy is
+The schema ships with the tool (`linvisor --schema`) and its policy is
 already enforced in code (`src/schema.js`):
 
 - **Additive changes do not bump `schemaVersion`.** New optional properties are

@@ -34,7 +34,7 @@ test("buildAlert: carries only actionable findings plus machine context", () => 
     ],
   };
   const p = buildAlert(report);
-  assert.equal(p.event, "linux-doctor-alert");
+  assert.equal(p.event, "linvisor-alert");
   assert.equal(p.score, 55);
   assert.equal(p.newCount, 1);
   assert.deepEqual(p.counts, { high: 1, medium: 1, info: 3 });
@@ -59,8 +59,8 @@ test("sendAlert: posts the payload and reports HTTP errors", async () => {
   await new Promise((r) => server.listen(0, r));
   const url = `http://127.0.0.1:${server.address().port}/hook`;
   try {
-    await sendAlert(url, { event: "linux-doctor-alert", n: 1 });
-    assert.equal(body.event, "linux-doctor-alert");
+    await sendAlert(url, { event: "linvisor-alert", n: 1 });
+    assert.equal(body.event, "linvisor-alert");
     assert.equal(body.n, 1);
   } finally {
     await new Promise((r) => server.close(r));

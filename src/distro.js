@@ -72,7 +72,7 @@ export function pkgInstall(dist, pkgs) {
   // An unknown manager must never degrade to a wrong command — on NixOS or an
   // exotic system, "sudo dnf install" is bad advice, not a fallback.
   if (!p || p === "unknown") {
-    return `Manual step: install ${list} with your distribution's package manager (not recognized by linux-doctor).`;
+    return `Manual step: install ${list} with your distribution's package manager (not recognized by linvisor).`;
   }
   if (p === "apt") return `sudo apt install ${list}`;
   if (p === "apk") return `sudo apk add ${list}`;

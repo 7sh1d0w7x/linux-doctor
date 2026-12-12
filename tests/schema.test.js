@@ -10,7 +10,7 @@ test("reportSchema: is a draft-07 schema with the core report shape", () => {
     assert.ok(reportSchema.required.includes(key), `required should include ${key}`);
   }
   assert.equal(reportSchema.properties.schemaVersion.const, 1);
-  assert.equal(reportSchema.properties.tool.const, "linux-doctor");
+  assert.equal(reportSchema.properties.tool.const, "linvisor");
 });
 
 test("reportSchema: finding definition requires check/code/severity/title", () => {
@@ -25,7 +25,7 @@ test("reportSchema: a real report validates against its own schema", () => {
   // Structural check with the minimal validator: every required key present.
   const report = {
     schemaVersion: 1,
-    tool: "linux-doctor",
+    tool: "linvisor",
     version: "0.1.0",
     generatedAt: "2026-08-18T00:00:00.000Z",
     durationMs: 42,

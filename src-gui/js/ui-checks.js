@@ -115,7 +115,7 @@ function ignoredSectionHtml(ig) {
       ).join("")
     : '<div class="mx-sub">Nothing is ignored. Dismiss a finding to hide it here.</div>';
   return '<div class="mx-head" style="margin-top:20px">Ignored findings</div>' +
-    '<div class="mx-sub">Dismissed findings and patterns, saved to <code>' + esc(ig.path || "~/.config/linux-doctor/config.json") + '</code></div>' + list;
+    '<div class="mx-sub">Dismissed findings and patterns, saved to <code>' + esc(ig.path || "~/.config/linvisor/config.json") + '</code></div>' + list;
 }
 
 async function openChecksMatrix() {

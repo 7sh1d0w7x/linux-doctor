@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Linux Doctor",
-  "mainBinaryName": "linux-doctor-app",
+  "productName": "LinVisor",
+  "mainBinaryName": "linvisor-app",
   "version": "0.9.2",
-  "identifier": "com.zshadow7x.linuxdoctor",
+  "identifier": "com.zshadow7x.linvisor",
   "build": {
     "frontendDist": "../src-gui"
   },
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "🩺 Linux Doctor",
+        "title": "LinVisor",
         "width": 1500,
         "height": 950,
         "minWidth": 620,
@@ -42,7 +42,7 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../bin/doctor.js": "bin/doctor.js",
+      "../bin/linvisor.js": "bin/linvisor.js",
       "../src/*.js": "src/",
       "../src/checks/*.js": "src/checks/",
       "../src-gui/index.html": "src-gui/index.html",
@@ -53,22 +53,22 @@
       "deb": {
         "desktopTemplate": "../packaging/desktop-template.desktop",
         "files": {
-          "/usr/share/metainfo/com.zshadow7x.linuxdoctor.metainfo.xml": "../packaging/com.zshadow7x.linuxdoctor.metainfo.xml",
-          "/usr/share/icons/hicolor/128x128/apps/com.zshadow7x.linuxdoctor.png": "../packaging/icons/com.zshadow7x.linuxdoctor.png",
-          "/usr/share/icons/hicolor/256x256/apps/com.zshadow7x.linuxdoctor.png": "../packaging/icons/com.zshadow7x.linuxdoctor@2x.png"
+          "/usr/share/metainfo/com.zshadow7x.linvisor.metainfo.xml": "../packaging/com.zshadow7x.linvisor.metainfo.xml",
+          "/usr/share/icons/hicolor/128x128/apps/com.zshadow7x.linvisor.png": "../packaging/icons/com.zshadow7x.linvisor.png",
+          "/usr/share/icons/hicolor/256x256/apps/com.zshadow7x.linvisor.png": "../packaging/icons/com.zshadow7x.linvisor@2x.png"
         }
       },
       "rpm": {
         "desktopTemplate": "../packaging/desktop-template.desktop",
         "files": {
-          "/usr/share/metainfo/com.zshadow7x.linuxdoctor.metainfo.xml": "../packaging/com.zshadow7x.linuxdoctor.metainfo.xml",
-          "/usr/share/icons/hicolor/128x128/apps/com.zshadow7x.linuxdoctor.png": "../packaging/icons/com.zshadow7x.linuxdoctor.png",
-          "/usr/share/icons/hicolor/256x256/apps/com.zshadow7x.linuxdoctor.png": "../packaging/icons/com.zshadow7x.linuxdoctor@2x.png"
+          "/usr/share/metainfo/com.zshadow7x.linvisor.metainfo.xml": "../packaging/com.zshadow7x.linvisor.metainfo.xml",
+          "/usr/share/icons/hicolor/128x128/apps/com.zshadow7x.linvisor.png": "../packaging/icons/com.zshadow7x.linvisor.png",
+          "/usr/share/icons/hicolor/256x256/apps/com.zshadow7x.linvisor.png": "../packaging/icons/com.zshadow7x.linvisor@2x.png"
         }
       },
       "appimage": {
         "files": {
-          "/usr/share/metainfo/com.zshadow7x.linuxdoctor.metainfo.xml": "../packaging/com.zshadow7x.linuxdoctor.metainfo.xml"
+          "/usr/share/metainfo/com.zshadow7x.linvisor.metainfo.xml": "../packaging/com.zshadow7x.linvisor.metainfo.xml"
         }
       }
     }
@@ -77,7 +77,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGQ0RBQUE0NjAwQjUyQjYKUldTMlVndGdwS3JOWDNJYjZkZGRhaW92azI5TFRXeHREQkVEbmpoYkF4ZUlKWFFaSkxJayt6Z1cK",
       "endpoints": [
-        "https://github.com/7sh1d0w7x/linux-doctor/releases/latest/download/latest.json"
+        "https://github.com/7sh1d0w7x/linvisor/releases/latest/download/latest.json"
       ]
     }
   }

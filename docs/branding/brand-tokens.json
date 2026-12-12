@@ -1,0 +1,20 @@
+{
+  "brand": "LinVisor",
+  "version": "1.0",
+  "colors": {
+    "navy": "#08233E",
+    "diagnosticBlue": "#006BD1",
+    "scanAzure": "#0089EF",
+    "signalAmber": "#FFB20B",
+    "snow": "#F8FAFC",
+    "darkSurface": "#0B1728",
+    "darkOutline": "#A8C6E5",
+    "darkMascot": "#41698E",
+    "darkDiagnosticBlue": "#55B5FF",
+    "darkScanAzure": "#39ACFF"
+  },
+  "typography": {
+    "ui": "Inter, system-ui, sans-serif",
+    "code": "DejaVu Sans Mono, monospace"
+  }
+}

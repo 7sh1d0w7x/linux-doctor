@@ -1,7 +1,7 @@
 # Releasing
 
 How a version goes from this repo to downloadable artifacts on
-<https://github.com/7sh1d0w7x/linux-doctor/releases>.
+<https://github.com/7sh1d0w7x/linvisor/releases>.
 
 ## Release checklist
 
@@ -21,7 +21,7 @@ git push origin vX.Y.Z                       # 6. triggers release.yml
    `latest.json` and the checksums, and extracts the notes from `CHANGELOG.md`
    verbatim (not auto-generated).
 8. **Publish to npm** (manual, next section). Skipping this leaves
-   `npx linux-doctor` on an old version: only 0.2.0, 0.2.1 and 0.6.0 ever
+   `npx linvisor` on an old version: only 0.2.0, 0.2.1 and 0.6.0 ever
    reached the registry.
 9. Bump downstream: OBS (new tarball + spec, see packaging/README.md). For AUR
    (once registration reopens): the PKGBUILD and .SRCINFO already carry the tag
@@ -39,7 +39,7 @@ PUBKEY=$(node -e 'console.log(require("./src-tauri/tauri.conf.json").plugins.upd
 node scripts/verify-updater-signature.mjs \
   "$PUBKEY" <AppImage>.sig <AppImage>       # AppImage signature vs the pubkey
 
-npx linux-doctor@latest --version           # the registry serves X.Y.Z
+npx linvisor@latest --version           # the registry serves X.Y.Z
 ```
 
 11. Smoke test one real install path (npx or the AppImage), then announce. A
@@ -52,8 +52,8 @@ Pushing a tag `vX.Y.Z` triggers `.github/workflows/release.yml`:
 
 | Job | Runs on | Produces |
 |---|---|---|
-| **cli** | ubuntu-latest | `linux-doctor-X.Y.Z.tgz` (npm pack, after `npm test`) + `SHA256SUMS` |
-| **gui** | ubuntu-22.04 | `linux-doctor-X.Y.Z-x86_64.AppImage` (+ `.sig`), `Linux.Doctor_X.Y.Z_amd64.deb`, `Linux.Doctor-X.Y.Z-1.x86_64.rpm`, `latest.json`, `SHA256SUMS-bundles.txt` |
+| **cli** | ubuntu-latest | `linvisor-X.Y.Z.tgz` (npm pack, after `npm test`) + `SHA256SUMS` |
+| **gui** | ubuntu-22.04 | `linvisor-X.Y.Z-x86_64.AppImage` (+ `.sig`), `Linux.Doctor_X.Y.Z_amd64.deb`, `Linux.Doctor-X.Y.Z-1.x86_64.rpm`, `latest.json`, `SHA256SUMS-bundles.txt` |
 
 Both jobs attach their files to the same GitHub Release. Release notes are
 extracted verbatim from `CHANGELOG.md` via `awk` (body_path), not auto-generated. Each asset gets a Sigstore attestation via `actions/attest`. The gui job builds on 22.04 on
@@ -70,11 +70,11 @@ node scripts/bump-version.mjs 0.4.0
 npm run goldens:update   # if output changed
 npm test                 # must be green (600+ tests)
 npm pack --dry-run | grep src-gui/index.html
-node bin/doctor.js --self-test && node bin/doctor.js --json | jq .checksRun
+node bin/linvisor.js --self-test && node bin/linvisor.js --json | jq .checksRun
 
 # Real-browser dashboard smoke (not in PR CI — needs a cached Chromium +
 # playwright-core). Catches JS/console errors a vm test cannot:
-node bin/doctor.js --web & sleep 5
+node bin/linvisor.js --web & sleep 5
 node scripts/check-dashboard.mjs http://127.0.0.1:43901/
 kill %1
 
@@ -95,11 +95,11 @@ workflow does not carry. Publish from the release commit instead:
 ```bash
 git checkout v0.6.0        # the tag, so the tarball matches the release
 npm publish                # needs an npm token with 2FA
-npm view linux-doctor version   # confirm it went live (a few minutes later)
+npm view linvisor version   # confirm it went live (a few minutes later)
 ```
 
-`linux-doctor@0.6.0` is live, so `npx linux-doctor` and
-`npm i -g linux-doctor` resolve to it. Only publish a version that does not
+`linvisor@0.6.0` is live, so `npx linvisor` and
+`npm i -g linvisor` resolve to it. Only publish a version that does not
 exist yet — the registry rejects a second upload of the same version (409),
 and a first upload sits in staging for a few minutes before it appears.
 
@@ -123,7 +123,7 @@ Artifacts land in `src-tauri/target/release/bundle/deb/`.
 Two gotchas learned the hard way:
 
 - **Run what you built inside the same container** (`toolbox run -c ldbuild
-  -- ./src-tauri/target/release/linux-doctor` with
+  -- ./src-tauri/target/release/linvisor` with
   `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000`). A binary
   compiled against the container's WebKitGTK crashes on the host's older
   libs (`free(): corrupted unsorted chunks`).
@@ -137,7 +137,7 @@ Two gotchas learned the hard way:
 ## Node runtime resolution
 
 The desktop shell runs the Node CLI under the hood. It picks the interpreter
-in this order: `$LINUX_DOCTOR_NODE`, `<resources>/runtime/node` (a runtime
+in this order: `$LINVISOR_NODE`, `<resources>/runtime/node` (a runtime
 bundled into the packages by `node scripts/fetch-node-runtime.mjs` — run
 before every `tauri build`; release.yml does it automatically), then `node`
 from PATH. Since 0.5.x the .deb/.AppImage/.rpm ship the Node 22 LTS binary,
@@ -147,10 +147,10 @@ must be refetched after a clean checkout.
 ## Asset naming convention
 
 ```
-linux-doctor-0.3.0-x86_64.AppImage    # primary download (catalog convention)
+linvisor-0.3.0-x86_64.AppImage    # primary download (catalog convention)
 Linux.Doctor_0.3.0_amd64.deb          # Debian/Ubuntu
 Linux.Doctor-0.3.0-1.x86_64.rpm       # Fedora/RHEL/openSUSE
-linux-doctor-0.3.0.tgz                # npm CLI tarball
+linvisor-0.3.0.tgz                # npm CLI tarball
 ```
 
 The AppImage uses the `<repo>-<version>-<arch>.AppImage` name so catalogs
@@ -162,12 +162,12 @@ to a user (Firejail, used by AppImageHub) — and re-signs it for the updater.
 ## Release notes (minimum)
 
 ```
-🩺 Linux Doctor v0.3.0
+🩺 LinVisor v0.3.0
 
-Download `linux-doctor-0.3.0-x86_64.AppImage`, then:
-  chmod +x linux-doctor-*-x86_64.AppImage && ./linux-doctor-*-x86_64.AppImage
+Download `linvisor-0.3.0-x86_64.AppImage`, then:
+  chmod +x linvisor-*-x86_64.AppImage && ./linvisor-*-x86_64.AppImage
 
-CLI users: npx github:7sh1d0w7x/linux-doctor  (Node ≥ 20)
+CLI users: npx github:7sh1d0w7x/linvisor  (Node ≥ 20)
 Read-only diagnostics by default — nothing changes unless you opt in with `--fix --yes`.
 ```
 
@@ -175,10 +175,10 @@ Read-only diagnostics by default — nothing changes unless you opt in with `--f
 
 The Tauri app checks GitHub Releases for a newer **signed** build and, with
 the user's consent, installs it and restarts. The check runs ~12s after
-startup and from the tray's **Check for updates** item. `LINUX_DOCTOR_NO_UPDATE=1`
+startup and from the tray's **Check for updates** item. `LINVISOR_NO_UPDATE=1`
 disables it (dev/tests).
 
-- Endpoint: `https://github.com/7sh1d0w7x/linux-doctor/releases/latest/download/latest.json`
+- Endpoint: `https://github.com/7sh1d0w7x/linvisor/releases/latest/download/latest.json`
   (configured in `src-tauri/tauri.conf.json` → `plugins.updater.endpoints`).
 - The manifest `latest.json` is assembled by `scripts/make-latest-json.mjs`
   from the signed AppImage (`*.AppImage` + `*.AppImage.sig`) during the release
@@ -194,7 +194,7 @@ disables it (dev/tests).
 ### Signing key (one-time, then a CI secret)
 
 ```bash
-npx tauri signer generate -w ~/.tauri/linux-doctor.key   # keep the private key safe
+npx tauri signer generate -w ~/.tauri/linvisor.key   # keep the private key safe
 ```
 
 1. Put the printed **public** key into `src-tauri/tauri.conf.json` →

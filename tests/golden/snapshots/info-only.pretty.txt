@@ -1,4 +1,4 @@
-🩺 Linux Doctor
+🩺 LinVisor
 ==============
 System: Ubuntu 25.04 · Kernel 6.14.0 · 4 core(s) · up 6h
 
@@ -17,5 +17,5 @@ Ran 36 check(s) (2 skipped).
      $ zram0: 8 GB
 
 ──────────────────────────────
-Linux Doctor only reads system information — it never modifies anything.
-Report bugs or request checks at: github.com/7sh1d0w7x/linux-doctor
+LinVisor only reads system information — it never modifies anything.
+Report bugs or request checks at: github.com/7sh1d0w7x/linvisor

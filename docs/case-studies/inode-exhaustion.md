@@ -46,7 +46,7 @@ case is worth writing down. The second command people reach for explains it.
 Everything lives under a single directory, `/tmp/inode-lab`: the image file
 (`lab.ext4`), the mountpoint (`mnt`), and the files created inside it. Nothing
 outside that directory is written, and nothing outside it is deleted. The only
-other thing this lab runs is `linux-doctor`, which reads.
+other thing this lab runs is `linvisor`, which reads.
 
 The filesystem is deliberately tiny and deliberately poor in inodes, which is
 the point: a 64 MB image normally gets 16384 inodes, and this one asks for 300.
@@ -123,7 +123,7 @@ PY
 write probe: errno 28: No space left on device
 ```
 
-## What Linux Doctor reports
+## What LinVisor reports
 
 In this run it came first — a filesystem that cannot accept writes outranks
 almost everything else:
@@ -155,7 +155,7 @@ The summary below comes from `--check inodes`, so it reflects only this check an
 does not move when the host machine has other findings:
 
 ```bash
-linux-doctor --check inodes --summary
+linvisor --check inodes --summary
 ```
 
 ```
@@ -299,7 +299,7 @@ except OSError as e:
     print("write probe: errno %d: %s" % (e.errno, e.strerror))
 PY
 rm -f "$LAB/mnt/probe"
-linux-doctor --check inodes --summary
+linvisor --check inodes --summary
 ```
 
 ```

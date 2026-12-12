@@ -19,11 +19,11 @@ const realSystemd = () => true;
 const fakeHome = () => mkdtempSync(join(tmpdir(), "ld-units-"));
 
 test("renderService: ExecStart quotes node + bin and carries --notify", () => {
-  const unit = renderService({ node: "/usr/bin/node", bin: "/opt/linux-doctor/bin/doctor.js" });
+  const unit = renderService({ node: "/usr/bin/node", bin: "/opt/linvisor/bin/linvisor.js" });
   assert.match(unit, /^\[Unit\]/m);
   assert.match(unit, /^\[Service\]/m);
   assert.match(unit, /^Type=oneshot$/m);
-  assert.match(unit, /^ExecStart="\/usr\/bin\/node" "\/opt\/linux-doctor\/bin\/doctor\.js" --notify$/m);
+  assert.match(unit, /^ExecStart="\/usr\/bin\/node" "\/opt\/linvisor\/bin\/linvisor\.js" --notify$/m);
   assert.match(unit, /--uninstall-timer/, "the unit documents its own removal");
 });
 
@@ -35,8 +35,8 @@ test("renderTimer: boots after 10min, daily cadence, persistent", () => {
   assert.match(unit, /^WantedBy=timers\.target$/m);
 });
 
-test("cliBin: resolves this package's real bin/doctor.js", () => {
-  assert.match(cliBin(), /bin[\\/]doctor\.js$/);
+test("cliBin: resolves this package's real bin/linvisor.js", () => {
+  assert.match(cliBin(), /bin[\\/]linvisor\.js$/);
   assert.ok(existsSync(cliBin()));
 });
 
@@ -51,8 +51,8 @@ test("unitPaths: LINUX_DOCTOR_USER_UNITS overrides the user dir", () => {
     process.env.LINUX_DOCTOR_USER_UNITS = "/tmp/units-here";
     const paths = unitPaths();
     assert.equal(paths.dir, "/tmp/units-here");
-    assert.equal(paths.service, "/tmp/units-here/linux-doctor.service");
-    assert.equal(paths.timer, "/tmp/units-here/linux-doctor.timer");
+    assert.equal(paths.service, "/tmp/units-here/linvisor.service");
+    assert.equal(paths.timer, "/tmp/units-here/linvisor.timer");
   } finally {
     if (prev === undefined) delete process.env.LINUX_DOCTOR_USER_UNITS;
     else process.env.LINUX_DOCTOR_USER_UNITS = prev;
@@ -68,7 +68,7 @@ test("installTimer: without systemd it fails honestly, writes nothing", () => {
       const res = installTimer({ exists: () => false });
       assert.equal(res.ok, false);
       assert.match(res.error, /systemd is not running/);
-      assert.equal(existsSync(join(dir, "linux-doctor.service")), false);
+      assert.equal(existsSync(join(dir, "linvisor.service")), false);
     } finally {
       if (prev === undefined) delete process.env.LINUX_DOCTOR_USER_UNITS;
       else process.env.LINUX_DOCTOR_USER_UNITS = prev;
@@ -92,8 +92,9 @@ test("installTimer: writes both units, daemon-reloads, enables the timer", () =>
       const timer = readFileSync(res.paths.timer, "utf8");
       assert.match(timer, /^Persistent=true$/m);
       assert.deepEqual(shim.calls(), [
+        "--user disable --now linux-doctor.timer",
         "--user daemon-reload",
-        "--user enable --now linux-doctor.timer",
+        "--user enable --now linvisor.timer",
       ]);
       assert.match(res.message, /--uninstall-timer/);
     } finally {
@@ -122,7 +123,7 @@ test("uninstallTimer: disables, removes units, survives a second run", () => {
       assert.match(res.message, /removed and disabled/);
       assert.equal(existsSync(first.paths.service), false);
       assert.equal(existsSync(first.paths.timer), false);
-      assert.ok(shim.calls().some((c) => c.includes("disable --now linux-doctor.timer")));
+      assert.ok(shim.calls().some((c) => c.includes("disable --now linvisor.timer")));
       assert.ok(shim.calls().some((c) => c.includes("daemon-reload")));
       // Idempotent: on a real box the second disable fails (no unit) — with a
       // failing systemctl and no files left, nothing is reported as removed.
@@ -158,8 +159,8 @@ test("timerStatus: installed + enabled + active timer", () => {
   const prev = process.env.LINUX_DOCTOR_USER_UNITS;
   process.env.LINUX_DOCTOR_USER_UNITS = dir;
   try {
-    writeFileSync(join(dir, "linux-doctor.service"), "x");
-    writeFileSync(join(dir, "linux-doctor.timer"), "x");
+    writeFileSync(join(dir, "linvisor.service"), "x");
+    writeFileSync(join(dir, "linvisor.timer"), "x");
     const exists = (p) => p === "/run/systemd/system" || existsSync(p);
     const exec = (cmd, args) => (args.includes("is-enabled") ? "enabled\n" : "active\n");
     assert.deepEqual(timerStatus({ exists, exec }), { installed: true, enabled: true, active: true, systemd: true });
@@ -175,8 +176,8 @@ test("timerStatus: installed but failing systemctl reads as inactive, never thro
   const prev = process.env.LINUX_DOCTOR_USER_UNITS;
   process.env.LINUX_DOCTOR_USER_UNITS = dir;
   try {
-    writeFileSync(join(dir, "linux-doctor.service"), "x");
-    writeFileSync(join(dir, "linux-doctor.timer"), "x");
+    writeFileSync(join(dir, "linvisor.service"), "x");
+    writeFileSync(join(dir, "linvisor.timer"), "x");
     const exists = (p) => p === "/run/systemd/system" || existsSync(p);
     const st = timerStatus({ exists, exec: () => { throw new Error("systemctl failed"); } });
     assert.deepEqual(st, { installed: true, enabled: false, active: false, systemd: true });
@@ -192,8 +193,8 @@ test("timerStatus: unit files without systemd read as installed but inert", () =
   const prev = process.env.LINUX_DOCTOR_USER_UNITS;
   process.env.LINUX_DOCTOR_USER_UNITS = dir;
   try {
-    writeFileSync(join(dir, "linux-doctor.service"), "x");
-    writeFileSync(join(dir, "linux-doctor.timer"), "x");
+    writeFileSync(join(dir, "linvisor.service"), "x");
+    writeFileSync(join(dir, "linvisor.timer"), "x");
     let called = false;
     const st = timerStatus({ exists: (p) => p !== "/run/systemd/system" && existsSync(p), exec: () => { called = true; return ""; } });
     assert.equal(st.installed, true);

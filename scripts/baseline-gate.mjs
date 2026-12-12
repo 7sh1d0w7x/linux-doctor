@@ -49,10 +49,10 @@ const image = process.env.BASELINE_IMAGE || file.replace(/^.*\/baseline\//, "").
 
 // History off: a CI container must not carry state between runs. The updates
 // cache is disabled the same way, so every run really re-probes the image.
-const run = spawnSync(process.execPath, ["bin/doctor.js", "--json", "--no-history"], {
+const run = spawnSync(process.execPath, ["bin/linvisor.js", "--json", "--no-history"], {
   encoding: "utf8",
   maxBuffer: 64 * 1024 * 1024,
-  env: { ...process.env, LINUX_DOCTOR_UPDATES_TTL_MS: "0" },
+  env: { ...process.env, LINVISOR_UPDATES_TTL_MS: "0" },
 });
 
 if (!run.stdout || !run.stdout.trim().startsWith("{")) {

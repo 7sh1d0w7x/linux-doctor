@@ -103,7 +103,7 @@ export async function pushReport(url, data, { apiKey, allowPrivate = false } = {
     redirect: "error",
     body: JSON.stringify({
       ...data,
-      agent: "linux-doctor",
+      agent: "linvisor",
       hostname: os.hostname(),
       machineId: machineId(),
       sentAt: new Date().toISOString(),

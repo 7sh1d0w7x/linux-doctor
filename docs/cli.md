@@ -1,6 +1,6 @@
 # CLI reference
 
-Everything the `linux-doctor` command can do. For the big picture — what the
+Everything the `linvisor` command can do. For the big picture — what the
 tool is, downloads, and the check list — see the [README](../README.md).
 
 Every run is read-only unless you explicitly opt in to `--fix --yes`.
@@ -40,7 +40,7 @@ STATUS (`SCORE 77/100 = 100 −15 disk/full …`), pinned by tests so
 --plain           plain, tab-separated text — no colors/emoji, grep-friendly
 --summary         one-liner: score + severity counts + delta (for cron/scripts)
 --md <path>       save a share-ready Markdown report (IPs and home paths redacted)
---no-history      disable history recording for this run (or set LINUX_DOCTOR_NO_HISTORY)
+--no-history      disable history recording for this run (or set LINVISOR_NO_HISTORY)
 --history-clear   clear stored run history
 --install-timer   install the user systemd timer (daily run + --notify, no sudo)
 --uninstall-timer remove and disable the user timer installed by --install-timer
@@ -71,7 +71,7 @@ STATUS (`SCORE 77/100 = 100 −15 disk/full …`), pinned by tests so
 --alert <url>     POST a webhook when the machine degrades [Pro]
 --heartbeat <url> ping a dead-man's switch after every run [Pro]
 --allow-private-endpoint  let --push/--alert/--heartbeat/--ai target private/LAN addresses
---debug        trace every command and its result to stderr (or LINUX_DOCTOR_DEBUG=1)
+--debug        trace every command and its result to stderr (or LINVISOR_DEBUG=1)
 --daemon          run continuously, re-checking every --interval [Pro]
 --interval <s>    seconds between --daemon runs (default 3600) [Pro]
 --help            usage
@@ -80,12 +80,12 @@ STATUS (`SCORE 77/100 = 100 −15 disk/full …`), pinned by tests so
 
 ## Fixing issues safely (`--fix`)
 
-Linux Doctor is read-only by default. `--fix` stays that way: it prints a
+LinVisor is read-only by default. `--fix` stays that way: it prints a
 **dry-run plan** of concrete commands for the findings on *your* system:
 
 ```bash
-$ linux-doctor --fix
-# linux-doctor --fix (dry run — nothing was executed)
+$ linvisor --fix
+# linvisor --fix (dry run — nothing was executed)
 1. [apply] (services/failed) systemctl --user reset-failed 'app-picom@autostart.service'
 2. [apply] (timers/broken) sudo systemctl start 'dnf-makecache.timer'
 ```
@@ -95,7 +95,7 @@ mapped to stable finding codes — the free-text suggestions in the report are
 never executed. Review the plan, then opt in a second time to run it:
 
 ```bash
-linux-doctor --fix --yes     # runs only [apply]; [manual] items are printed, never executed
+linvisor --fix --yes     # runs only [apply]; [manual] items are printed, never executed
 ```
 
 `[manual]` entries (a pending reboot, firmware updates) are always left for
@@ -104,7 +104,7 @@ you to run yourself.
 ## Interactive mode (`--interactive`)
 
 ```bash
-linux-doctor --interactive
+linvisor --interactive
 ```
 
 A zero-dependency terminal UI over the report: `↑`/`↓` or `j`/`k` pick a
@@ -115,7 +115,7 @@ Without a TTY (pipes, CI) it falls back to printing the normal report.
 ## Desktop notifications (`--notify`)
 
 ```bash
-linux-doctor --notify          # also works with --daemon
+linvisor --notify          # also works with --daemon
 ```
 
 Sends a native desktop notification via `notify-send` when **new** medium/high
@@ -125,7 +125,7 @@ a terminal. Needs a graphical session; silently does nothing otherwise.
 ## Plain output (`--plain`)
 
 ```bash
-linux-doctor --plain
+linvisor --plain
 ```
 
 Prints the same report as plain, tab-separated lines — no colors, emoji, or
@@ -134,7 +134,7 @@ box drawing — so it works in dumb terminals and pipes cleanly into
 `severity<TAB>number<TAB>title` row with `detail`/`fix` rows right after:
 
 ```
-# linux-doctor
+# linvisor
 # system: Bazzite 44 · kernel 6.1.0 · 16 core(s) · up 2h
 # score: 53/100
 # summary: 1 high, 4 medium, 12 info
@@ -148,7 +148,7 @@ scripts too.
 ## Markdown export (`--md`)
 
 ```bash
-linux-doctor --md report.md
+linvisor --md report.md
 ```
 
 Saves the report as a share-ready Markdown file — the paste-on-forum
@@ -165,28 +165,28 @@ Install them with:
 
 ```bash
 # bash
-install -Dm644 completions/linux-doctor.bash /usr/share/bash-completion/completions/linux-doctor
+install -Dm644 completions/linvisor.bash /usr/share/bash-completion/completions/linvisor
 # zsh
-install -Dm644 completions/linux-doctor.zsh /usr/share/zsh/site-functions/_linux-doctor
+install -Dm644 completions/linvisor.zsh /usr/share/zsh/site-functions/_linvisor
 # fish
-install -Dm644 completions/linux-doctor.fish ~/.config/fish/completions/linux-doctor.fish
+install -Dm644 completions/linvisor.fish ~/.config/fish/completions/linvisor.fish
 ```
 
 ## One-command scheduling (`--install-timer`)
 
 ```bash
-linux-doctor --install-timer
+linvisor --install-timer
 ```
 
 Writes a **user-level** systemd timer (no sudo, no root) under
-`~/.config/systemd/user/`, then enables it: Linux Doctor runs shortly after
+`~/.config/systemd/user/`, then enables it: LinVisor runs shortly after
 boot and then once a day, with `--notify` attached — so you only hear about
 your machine when something **new** appears. The units carry resolved
 absolute paths (your node binary + the installed CLI), so they survive npm
 relocation. Remove it any time:
 
 ```bash
-linux-doctor --uninstall-timer
+linvisor --uninstall-timer
 ```
 
 Both commands exit `2` honestly when systemd is not running, and never run
@@ -198,9 +198,9 @@ use the manual timer below instead.
 To run checks automatically, enable the systemd timer:
 
 ```bash
-sudo cp packaging/linux-doctor.{service,timer} /etc/systemd/system/
+sudo cp packaging/linvisor.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now linux-doctor.timer
+sudo systemctl enable --now linvisor.timer
 ```
 
 Under systemd, `--notify` turns the timer into a watchdog: you only hear

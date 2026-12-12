@@ -3,7 +3,7 @@
  * Render docs/screenshots/demo.gif — the real CLI report, revealed inside a
  * terminal window.
  *
- * Self-contained: runs `bin/doctor.js`, renders the output in a styled
+ * Self-contained: runs `bin/linvisor.js`, renders the output in a styled
  * terminal with Playwright's cached Chromium, captures one frame per step, and
  * assembles the GIF with ffmpeg. No VHS/ttyd needed.
  *
@@ -42,7 +42,7 @@ function findChromium() {
 function captureReport() {
   const dir = mkdtempSync(join(tmpdir(), "ld-demo-"));
   const history = join(dir, "history.json");
-  const env = { ...process.env, LINUX_DOCTOR_HISTORY: history };
+  const env = { ...process.env, LINVISOR_HISTORY: history };
   const args = [join(ROOT, "bin", "doctor.js"), "--severity", "medium"];
   const runOnce = () => {
     const r = spawnSync(process.execPath, args, { cwd: ROOT, env, encoding: "utf8", timeout: 180000 });
@@ -75,11 +75,11 @@ function lineHtml(l) {
       .replace(/(\d+) medium/, '<span class="med">$1 medium</span>')
       .replace(/(\d+) info/, '<span class="dim">$1 info</span>');
   if (/^(System|Note):|^SCORE|^TREND|^SINCE LAST RUN|^Ran |^⚠|^Found |^✓/.test(l)) return `<span class="dim">${esc(l)}</span>`;
-  if (/^Linux Doctor only|^Report bugs/.test(l)) return `<span class="dim">${esc(l)}</span>`;
+  if (/^LinVisor only|^Report bugs/.test(l)) return `<span class="dim">${esc(l)}</span>`;
   return esc(l);
 }
 
-const CMD = "linux-doctor";
+const CMD = "linvisor";
 const OUTPUT = captureReport();
 const TYPE = CMD.length;
 const PAUSE = 3;
@@ -104,7 +104,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   .p{color:var(--green);font-weight:700}.path{color:var(--cyan)}.cmd{color:var(--fg)}
   .cur{color:var(--green)}
 </style></head><body>
-<div id="card"><div id="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ttl">linux-doctor — bash</span></div><pre id="term"></pre></div>
+<div id="card"><div id="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="ttl">linvisor — bash</span></div><pre id="term"></pre></div>
 <script>
 const CMD=${JSON.stringify(CMD)}, OUTPUT=${JSON.stringify(OUTPUT)}, VISIBLE=${VISIBLE}, TYPE=${TYPE}, PAUSE=${PAUSE}, STEP=${STEP};
 const esc=${esc.toString()};

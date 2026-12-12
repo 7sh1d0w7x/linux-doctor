@@ -90,7 +90,7 @@ jobs:
       # whole workflow's YAML when the script contains ": " sequences.
       - name: Real run must not crash or error
         run: |
-          node bin/doctor.js --json > /tmp/report.json || true
+          node bin/linvisor.js --json > /tmp/report.json || true
           node -e '
             const fs = require("fs");
             const r = JSON.parse(fs.readFileSync("/tmp/report.json", "utf8"));
@@ -300,7 +300,7 @@ jobs:
       - run: npm ci --omit=dev
       - name: Full run → valid JSON, no check errors
         run: |
-          node bin/doctor.js --json > /tmp/report.json || true
+          node bin/linvisor.js --json > /tmp/report.json || true
           node -e '
             const fs = require("fs");
             const r = JSON.parse(fs.readFileSync("/tmp/report.json", "utf8"));
@@ -310,9 +310,9 @@ jobs:
           '
       - name: --list and --schema stay healthy
         run: |
-          node bin/doctor.js --list > /dev/null
-          node bin/doctor.js --schema | node -e '
+          node bin/linvisor.js --list > /dev/null
+          node bin/linvisor.js --schema | node -e '
             const s = JSON.parse(require("fs").readFileSync(0, "utf8"));
-            if (s.title !== "linux-doctor report") throw new Error("schema changed");
+            if (s.title !== "linvisor report") throw new Error("schema changed");
             console.log("ok: schema v" + s.properties.schemaVersion.const);
           '

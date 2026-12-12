@@ -1,24 +1,29 @@
-# 🩺 Linux Doctor
+# LinVisor
 
-[![Latest release](https://img.shields.io/github/v/release/7sh1d0w7x/linux-doctor)](https://github.com/7sh1d0w7x/linux-doctor/releases/latest)
-[![CI](https://github.com/7sh1d0w7x/linux-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/7sh1d0w7x/linux-doctor/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/7sh1d0w7x/linux-doctor)](https://github.com/7sh1d0w7x/linux-doctor/blob/main/LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/7sh1d0w7x/linvisor)](https://github.com/7sh1d0w7x/linvisor/releases/latest)
+[![CI](https://github.com/7sh1d0w7x/linvisor/actions/workflows/ci.yml/badge.svg)](https://github.com/7sh1d0w7x/linvisor/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/7sh1d0w7x/linvisor)](https://github.com/7sh1d0w7x/linvisor/blob/main/LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/7sh1d0w7x)](https://github.com/sponsors/7sh1d0w7x)
-[![Write-up](https://img.shields.io/badge/dev.to-20%20ways%20it%20was%20wrong-0A0A0A?logo=devdotto&logoColor=white)](https://dev.to/7sh1d0w7x/linux-doctor-heal-thyself-20-ways-my-linux-health-checker-was-wrong-1b2a)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/7sh1d0w7x/linux-doctor/main/docs/banner.png?v=3" alt="Linux Doctor — read-only health checks for your Linux system. Nothing changes unless you opt in. Free and open source, by 7sh1d0w7x" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/branding/linvisor-primary-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/branding/linvisor-primary-light.svg">
+    <img src="docs/branding/linvisor-primary-light.svg" alt="LinVisor — evidence-driven Linux diagnostics" width="480">
+  </picture>
 </p>
+
+<p align="center"><strong>Evidence-driven Linux diagnostics</strong> · <em>Inspect. Understand. Act.</em></p>
 
 **Linux diagnostics that explain the problem and remember what changed.**
 
-Linux Doctor runs safe, read-only checks and surfaces only the issues that
+LinVisor runs safe, read-only checks and surfaces only the issues that
 actually matter. Each finding comes with an explanation and a copy-paste fix. It
 remembers your last run, so every report tells you what's new, what got fixed,
 and what stayed the same.
 
 ```bash
-npx linux-doctor        # one run, nothing to install
+npx linvisor        # one run, nothing to install
 ```
 
 > **What it does, and what it writes.** Four things are worth keeping apart:
@@ -34,7 +39,7 @@ npx linux-doctor        # one run, nothing to install
 >   `[apply]` commands from the built-in catalog that you explicitly opted into.
 >   `[manual]` items are never executed for you.
 >
-> Drop-in checks (`~/.config/linux-doctor/checks/`) and the Pro add-on are code
+> Drop-in checks (`~/.config/linvisor/checks/`) and the Pro add-on are code
 > that **you** install and run with your own privileges. See
 > [docs/configuration.md](docs/configuration.md#plugins-custom-checks).
 
@@ -51,19 +56,11 @@ npx linux-doctor        # one run, nothing to install
 - Runs from `npx`, npm, an RPM, a `.deb` or the AppImage, and works on immutable
   distros (Silverblue, Bazzite).
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/7sh1d0w7x/linux-doctor/main/docs/screenshots/demo.gif" alt="linux-doctor in a terminal: health score, START HERE action, and findings with clear explanations and fixes" width="760">
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/7sh1d0w7x/linux-doctor/main/docs/screenshots/app.gif" alt="The Linux Doctor desktop app: native window with the health score, severity and category filters, the checks view, and a finding's explanation and recommended fix" width="820">
-</p>
-
-## Why Linux Doctor?
+## Why LinVisor?
 
 Linux already has the data. `journalctl`, `systemctl --failed`, `df`, `free`,
 `smartctl`. What it does not give you is the answer: you get raw output and you
-have to find the line that matters. Linux Doctor reads the same sources and
+have to find the line that matters. LinVisor reads the same sources and
 returns the **conclusion**: what is wrong, why it matters, and the command to
 fix it.
 
@@ -78,7 +75,7 @@ you what changed. That is a different job from a monitoring stack:
 | Cockpit | interactive server administration |
 | `inxi` / `neofetch` | hardware and system *inventory* |
 | `systemd-analyze`, `top` | one narrow view each (boot time, live processes) |
-| **Linux Doctor** | **diagnose → explain → suggest a fix → remember what changed** |
+| **LinVisor** | **diagnose → explain → suggest a fix → remember what changed** |
 
 Run it when something feels off, before filing a bug report, or daily from a
 `systemd` timer. You get one clear next step instead of a wall of graphs. Use it
@@ -88,11 +85,11 @@ alongside your monitoring stack, not instead of it.
 
 Desktop app (no install, no package manager):
 
-- **[Latest release](https://github.com/7sh1d0w7x/linux-doctor/releases/latest)** — grab `linux-doctor-<version>-x86_64.AppImage`
+- **[Latest release](https://github.com/7sh1d0w7x/linvisor/releases/latest)** — grab `linvisor-<version>-x86_64.AppImage`
 
 ```bash
-chmod +x linux-doctor-*-x86_64.AppImage
-./linux-doctor-*-x86_64.AppImage
+chmod +x linvisor-*-x86_64.AppImage
+./linvisor-*-x86_64.AppImage
 ```
 
 Also attached to each release: `.deb` (Debian/Ubuntu), `.rpm`
@@ -101,7 +98,7 @@ AppImage runs on most distributions (glibc-based); on immutable systems
 (Fedora Silverblue, Bazzite) it works out of the box. **Nothing needs to be
 installed**: the desktop packages embed their own Node.js 22 runtime
 (`<resources>/runtime/node`), so the app's checks run even on a machine with
-no Node on `PATH`. `LINUX_DOCTOR_NODE=/path/to/node` still overrides it.
+no Node on `PATH`. `LINVISOR_NODE=/path/to/node` still overrides it.
 
 > Installed size: the bundled runtime adds roughly 130 MB to the package.
 
@@ -114,11 +111,11 @@ against the public key embedded in the app
 exactly the check the updater would run:
 
 ```bash
-git clone --depth 1 https://github.com/7sh1d0w7x/linux-doctor && cd linux-doctor
+git clone --depth 1 https://github.com/7sh1d0w7x/linvisor && cd linvisor
 PUB=$(node -e 'console.log(require("./src-tauri/tauri.conf.json").plugins.updater.pubkey)')
 node scripts/verify-updater-signature.mjs "$PUB" \
-  ~/Downloads/linux-doctor-X.Y.Z-x86_64.AppImage.sig \
-  ~/Downloads/linux-doctor-X.Y.Z-x86_64.AppImage
+  ~/Downloads/linvisor-X.Y.Z-x86_64.AppImage.sig \
+  ~/Downloads/linvisor-X.Y.Z-x86_64.AppImage
 # signature OK: … (ED, sha256 …)
 ```
 
@@ -139,7 +136,7 @@ current Mesa. Nothing needs to be set. Two defaults are applied before any
 GTK/WebKit code runs, and each can be opted out of:
 
 - the AppImage defaults to software GL (a diagnostics dashboard does not need the
-  GPU), so `LINUX_DOCTOR_HARDWARE_GL=1` forces hardware rendering;
+  GPU), so `LINVISOR_HARDWARE_GL=1` forces hardware rendering;
 - WebKit's DMA-BUF renderer is disabled (the usual cause of a white window), so
   `WEBKIT_DISABLE_DMABUF_RENDERER=0` opts back in.
 
@@ -165,19 +162,19 @@ ships its own stack.
 Needs Node.js ≥ 20.
 
 ```bash
-npx linux-doctor                      # one run, nothing installed
-npm install -g linux-doctor           # or install it, then run `linux-doctor`
+npx linvisor                      # one run, nothing installed
+npm install -g linvisor           # or install it, then run `linvisor`
 ```
 
 Want the current `main` instead of the latest release?
-`npx github:7sh1d0w7x/linux-doctor`.
+`npx github:7sh1d0w7x/linvisor`.
 
 Prefer a native package?
 
 - **CLI, Arch:** build the [PKGBUILD](packaging/aur/PKGBUILD) with `makepkg -si`. It is not in the AUR yet (registration there is closed at the moment), so the PKGBUILD in this repository is the only Arch path for now.
 - **CLI, Alpine:** build the [APKBUILD](packaging/alpine/APKBUILD) with `abuild`; it is not in an Alpine repository yet.
-- **CLI, Fedora:** the [OBS repository](https://build.opensuse.org/project/show/home:7sh1d0w7x:linux-doctor) currently publishes Fedora 42 (`sudo dnf install linux-doctor`), or build with the [linux-doctor.spec](packaging/linux-doctor.spec). RHEL and openSUSE targets are not published there yet.
-- **Desktop app:** the `.deb`, `.rpm` and AppImage attached to each [release](https://github.com/7sh1d0w7x/linux-doctor/releases/latest) are the GUI, not the CLI. On Debian/Ubuntu that `.deb` is what you want for the app; for the CLI there, `npx linux-doctor` (or the source tarball) is the path until an apt repository exists.
+- **CLI, Fedora:** the [OBS repository](https://build.opensuse.org/project/show/home:7sh1d0w7x:linvisor) currently publishes Fedora 42 (`sudo dnf install linvisor`), or build with the [linvisor.spec](packaging/linvisor.spec). RHEL and openSUSE targets are not published there yet.
+- **Desktop app:** the `.deb`, `.rpm` and AppImage attached to each [release](https://github.com/7sh1d0w7x/linvisor/releases/latest) are the GUI, not the CLI. On Debian/Ubuntu that `.deb` is what you want for the app; for the CLI there, `npx linvisor` (or the source tarball) is the path until an apt repository exists.
 - **Immutable systems** (Silverblue, Bazzite): use `npx` or the AppImage rather than layering a package.
 
 ```
@@ -293,8 +290,8 @@ Checks that don't apply to your machine, like `battery` on a desktop or
 
 ## Health score & history
 
-Every run is saved to `~/.local/share/linux-doctor/history.json` (override
-with `LINUX_DOCTOR_HISTORY`). From that history you get a **health score
+Every run is saved to `~/.local/share/linvisor/history.json` (override
+with `LINVISOR_HISTORY`). From that history you get a **health score
 (0–100)** with an auditable breakdown (`100 − Σpenalties`), a **TREND**
 sparkline of your last runs, and a plain-language **diff per run**: new,
 fixed, unchanged. Findings that share a root cause are collapsed before
@@ -322,12 +319,12 @@ report still works.
 ## Community
 
 Questions, ideas and show-your-setup go to
-[GitHub Discussions](https://github.com/7sh1d0w7x/linux-doctor/discussions);
-bugs and check requests to [Issues](https://github.com/7sh1d0w7x/linux-doctor/issues).
+[GitHub Discussions](https://github.com/7sh1d0w7x/linvisor/discussions);
+bugs and check requests to [Issues](https://github.com/7sh1d0w7x/linvisor/issues).
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Think a finding is wrong?** That is the most useful report you can send. Run
-`linux-doctor --support`: it writes `linux-doctor-support-<timestamp>.json` in the
+`linvisor --support`: it writes `linvisor-support-<timestamp>.json` in the
 current directory and prints the path. The bundle carries your distro, the
 findings, their evidence and a short history — with IP addresses and
 `/home/<user>` paths redacted, and the hostname and username left out entirely.
@@ -358,7 +355,7 @@ README's word for it; the artifacts are public:
 - [the test suite](tests/): golden snapshots for every output format,
   shell-safety tests for the fix catalog, and output-parity tests that keep the
   CLI and the dashboard in agreement.
-- [CI](https://github.com/7sh1d0w7x/linux-doctor/actions/workflows/ci.yml) runs
+- [CI](https://github.com/7sh1d0w7x/linvisor/actions/workflows/ci.yml) runs
   the whole report on Fedora and on Node 20, 22 and 24, plus the Rust app on
   `fmt`, `clippy` and `cargo audit`.
 - A clean-image gate runs the engine inside Fedora, Debian, Ubuntu, Alpine and
@@ -384,7 +381,7 @@ companies are strictly additive and described in
 **Dual-licensed.**
 
 - [GPL-3.0-or-later](LICENSE) — free for individuals and open-source projects. You may copy, modify and redistribute it, but any derivative work you distribute must stay open-source under the same terms.
-- [Commercial license](COMMERCIAL-LICENSE.md) — for companies that need to use Linux Doctor inside proprietary products.
+- [Commercial license](COMMERCIAL-LICENSE.md) — for companies that need to use LinVisor inside proprietary products.
 
 Details on what the GPL grants and requires: [docs/licensing.md](docs/licensing.md).
 

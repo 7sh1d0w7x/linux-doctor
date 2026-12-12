@@ -42,7 +42,7 @@ const meta = (over = {}) => ({
 
 test("renderMarkdown: full structure — header, since-last-run, severity sections, footer", () => {
   const md = renderMarkdown([finding()], meta());
-  assert.match(md, /^# Linux Doctor report/m);
+  assert.match(md, /^# LinVisor report/m);
   assert.match(md, /\*\*System:\*\* Bazzite 44 · kernel 6\.1\.0 · 16 core\(s\) · up 2h/m);
   assert.match(md, /\*\*Health score:\*\* 74\/100 \(\+3\) · 0 high, 1 medium, 0 info/m);
   assert.match(md, /- −8 memory\/swap/m, "score breakdown travels as bullet list");
@@ -54,7 +54,7 @@ test("renderMarkdown: full structure — header, since-last-run, severity sectio
   assert.match(md, /## Skipped \(not applicable on this system\)/m);
   assert.match(md, /\*\*battery\*\* — no battery on a desktop/m);
   assert.match(md, /IPs and home paths are redacted/m, "the footer promises the redaction");
-  assert.match(md, /Linux Doctor\]\(https:\/\/github\.com\/7sh1d0w7x\/linux-doctor\) v/m);
+  assert.match(md, /LinVisor\]\(https:\/\/github\.com\/7sh1d0w7x\/linvisor\) v/m);
 });
 
 test("renderMarkdown: START HERE points at the first finding that has a fix", () => {
@@ -104,9 +104,9 @@ test("renderMarkdown: historyDisabled is stated honestly", () => {
 });
 
 test("parseArgs: --md requires and captures a path", () => {
-  const out = parseArgs(["node", "bin/doctor.js", "--md", "report.md"]);
+  const out = parseArgs(["node", "bin/linvisor.js", "--md", "report.md"]);
   assert.equal(out.mdPath, "report.md");
-  assert.match(parseArgs(["node", "bin/doctor.js", "--md"]).error, /--md requires a value/);
+  assert.match(parseArgs(["node", "bin/linvisor.js", "--md"]).error, /--md requires a value/);
 });
 
 test("cli --md writes a scrubbed file and exits 0/1 like the report", () => {
@@ -119,7 +119,7 @@ test("cli --md writes a scrubbed file and exits 0/1 like the report", () => {
     });
     assert.ok(res.status === 0 || res.status === 1, `exit ${res.status}: ${res.stderr}`);
     const md = readFileSync(file, "utf8");
-    assert.match(md, /^# Linux Doctor report/m);
+    assert.match(md, /^# LinVisor report/m);
     assert.match(res.stdout, /Report saved to /);
   } finally {
     rmSync(dir, { recursive: true, force: true });

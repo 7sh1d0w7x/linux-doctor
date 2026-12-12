@@ -1,4 +1,4 @@
-# linux-doctor
+# linvisor
 # system: Arch Linux · kernel 6.16.1 · 12 core(s) · up 40m
 # score: 92/100
 # score-breakdown: -8 memory/low

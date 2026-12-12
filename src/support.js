@@ -269,7 +269,7 @@ export function buildSupportBundle({ system, findings = [], score = null, newCou
   }));
   const bundle = {
     schemaVersion: 1,
-    tool: "linux-doctor",
+    tool: "linvisor",
     kind: "support-bundle",
     version: pkg.version,
     generatedAt: new Date().toISOString(),
@@ -296,7 +296,7 @@ export function buildSupportBundle({ system, findings = [], score = null, newCou
 /** A timestamped default file name, written to `dir` (default cwd). */
 export function defaultBundlePath(dir = process.cwd()) {
   const ts = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
-  return join(dir, `linux-doctor-support-${ts}.json`);
+  return join(dir, `linvisor-support-${ts}.json`);
 }
 
 /**
@@ -320,6 +320,6 @@ export function supportMessage(path) {
     "passwords, private keys, common token formats, labelled KEY=value",
     "secrets), but a secret without a recognizable shape can still survive.",
     "Read the file before sharing it.",
-    "Attach it to a Linux Doctor forum post, GitHub issue, or support ticket.",
+    "Attach it to a LinVisor forum post, GitHub issue, or support ticket.",
   ].join("\n");
 }

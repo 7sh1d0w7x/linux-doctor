@@ -2615,7 +2615,7 @@ test("crash: crashes concentrated in one program do not blame the hardware", asy
   const findings = await crash.run(ctx);
   const f = findings.find((x) => x.code === "crash/coredumps");
   assert.ok(f, "expected a coredump finding");
-  assert.match(f.detail, /26 of them from `Linux Doctor \(WebKitWebProcess\)`/, "the app, not the helper process");
+  assert.match(f.detail, /26 of them from `LinVisor \(WebKitWebProcess\)`/, "the app, not the helper process");
   assert.doesNotMatch(f.detail, /bad RAM/);
   assert.doesNotMatch(f.fix, /memtest/);
   assert.match(f.fix, /different build/, "points at the app, not at the system");

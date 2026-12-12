@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * First-run wizard: `linux-doctor --init`.
+ * First-run wizard: `linvisor --init`.
  *
  * A guided setup for people who just installed the tool: it summarizes the
  * environment (machine profile, systemd, node), then offers the three setup
@@ -57,13 +57,13 @@ export async function runWizard({
   doWriteConfig = writeStarterConfig,
   doInstallTimer = () => installTimer(),
   notifyCapable = canNotify(),
-  doNotifyTest = () => sendNotification({ title: "Linux Doctor: notifications work", body: "You will only hear from scheduled checks when something new breaks." }),
+  doNotifyTest = () => sendNotification({ title: "LinVisor: notifications work", body: "You will only hear from scheduled checks when something new breaks." }),
 } = {}) {
   if (!isTTY) {
-    print("Linux Doctor setup (non-interactive — run each step yourself):");
-    print("  1. linux-doctor --init-config   # starter config with tunable thresholds");
-    print("  2. linux-doctor --install-timer # daily checks, notify only on new findings (needs systemd)");
-    print("  3. linux-doctor                 # first health report");
+    print("LinVisor setup (non-interactive — run each step yourself):");
+    print("  1. linvisor --init-config   # starter config with tunable thresholds");
+    print("  2. linvisor --install-timer # daily checks, notify only on new findings (needs systemd)");
+    print("  3. linvisor                 # first health report");
     return 0;
   }
 
@@ -102,6 +102,6 @@ export async function runWizard({
     print("No graphical session detected — skipping the notification test.");
   }
 
-  print("Done. Run `linux-doctor` for a report, `linux-doctor --web` for the dashboard.");
+  print("Done. Run `linvisor` for a report, `linvisor --web` for the dashboard.");
   return 0;
 }

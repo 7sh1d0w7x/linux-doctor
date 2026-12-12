@@ -113,7 +113,7 @@ export function parseArgs(argv) {
     if (eq > 0) {
       const flag = a.slice(0, eq);
       if (!VALUE_FLAGS.has(flag)) {
-        return { ...out, error: `Unknown option "${a}". Run "linux-doctor --help" for usage.` };
+        return { ...out, error: `Unknown option "${a}". Run "linvisor --help" for usage.` };
       }
       const val = a.slice(eq + 1);
       if (!val) {
@@ -134,9 +134,9 @@ export function parseArgs(argv) {
     }
 
     if (a.startsWith("-")) {
-      return { ...out, error: `Unknown option "${a}". Run "linux-doctor --help" for usage.` };
+      return { ...out, error: `Unknown option "${a}". Run "linvisor --help" for usage.` };
     }
-    return { ...out, error: `Unexpected argument "${a}". Run "linux-doctor --help" for usage.` };
+    return { ...out, error: `Unexpected argument "${a}". Run "linvisor --help" for usage.` };
   }
   return out;
 }

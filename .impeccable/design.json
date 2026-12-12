@@ -1,6 +1,6 @@
 {
   "$schema": "https://impeccable.dev/schema/design.json",
-  "name": "linux-doctor",
+  "name": "linvisor",
   "surface": "desktop app + exported dashboard (one frontend, two faces)",
   "source": {
     "tokens": "src-gui/css/base.css",

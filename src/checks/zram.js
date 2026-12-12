@@ -55,7 +55,7 @@ export const zram = defineCheck({
         title: "zram swap is nearly full",
         detail: "Compressed swap is over 90% used, so the kernel is left thrashing memory instead of swapping gracefully — the machine can feel frozen.",
         evidence: `${fmtMiB(zramUsed)} used of ${fmtMiB(zramTotal)} zram`,
-        fix: "Close the apps using the most memory (`linux-doctor --check processes`). If it is chronic, raise the zram size (see your distro's zram docs) or add RAM.",
+        fix: "Close the apps using the most memory (`linvisor --check processes`). If it is chronic, raise the zram size (see your distro's zram docs) or add RAM.",
         confidence: "high",
       }));
     } else if (zramTotal > 0) {

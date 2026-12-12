@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report! **Run `linux-doctor --support`** and attach the
+        Thanks for the report! **Run `linvisor --support`** and attach the
         scrubbed JSON bundle — it carries the system facts and findings without
         your hostname, username, IPs or home paths.
   - type: textarea
@@ -20,7 +20,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `linux-doctor --version`
+      description: Output of `linvisor --version`
     validations:
       required: true
   - type: input
@@ -34,7 +34,7 @@ body:
     id: support
     attributes:
       label: Support bundle
-      description: Paste the `linux-doctor --support` output (privacy-scrubbed), or attach the file.
+      description: Paste the `linvisor --support` output (privacy-scrubbed), or attach the file.
       render: json
     validations:
       required: false

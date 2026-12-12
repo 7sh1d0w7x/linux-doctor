@@ -129,7 +129,7 @@ function categoryOf(f) {
 }
 
 function wrongUrl(f) {
-  return "https://github.com/7sh1d0w7x/linux-doctor/issues/new?" +
+  return "https://github.com/7sh1d0w7x/linvisor/issues/new?" +
     "title=" + encodeURIComponent("Wrong finding: " + (f.code || f.title)) +
     "&body=" + encodeURIComponent(
       "**Finding:** " + (f.title || "") + "\n" +
@@ -138,5 +138,5 @@ function wrongUrl(f) {
       "**Code:** " + (f.code || "") + "\n" +
       "**Version:** " + (typeof lastReportData !== "undefined" && lastReportData ? lastReportData.version || "" : "") + "\n\n" +
       "This finding looks wrong because:\n\n[describe what you expected]\n\n---\n" +
-      "Full report: `linux-doctor --json`");
+      "Full report: `linvisor --json`");
 }

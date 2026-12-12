@@ -1,4 +1,4 @@
-🩺 Linux Doctor
+🩺 LinVisor
 ==============
 System: Bazzite 44 · Kernel 6.1.0 · 16 core(s) · up 2h
 
@@ -42,5 +42,5 @@ Ran 36 check(s) (1 skipped, 1 failed).
    How to fix: Run your system updater.
 
 ──────────────────────────────
-Linux Doctor only reads system information — it never modifies anything.
-Report bugs or request checks at: github.com/7sh1d0w7x/linux-doctor
+LinVisor only reads system information — it never modifies anything.
+Report bugs or request checks at: github.com/7sh1d0w7x/linvisor

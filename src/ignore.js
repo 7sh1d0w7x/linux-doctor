@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Ignore list. Users can tell Linux Doctor to stop reporting a finding they
+ * Ignore list. Users can tell LinVisor to stop reporting a finding they
  * have already dealt with (or that is a false positive on their setup) by
- * adding its title to `~/.config/linux-doctor/config.json`:
+ * adding its title to `~/.config/linvisor/config.json`:
  *
  *   { "ignore": ["3 services failed to start", "SELinux is preventing"] }
  *

@@ -104,9 +104,9 @@ export const ports = defineCheck({
         severity: "medium",
         code: "ports/exposed-risky",
         title: `${exposed.length} risky service${exposed.length > 1 ? "s" : ""} exposed — firewall status unknown`,
-        detail: `These services accept connections from outside this machine: ${exposed.map((e) => `${e.svc} on :${e.port} (${e.addr})`).join(", ")}. The firewall state could not be read without root, so exposure may or may not be restricted. Re-run with \`sudo linux-doctor\` to confirm.`,
+        detail: `These services accept connections from outside this machine: ${exposed.map((e) => `${e.svc} on :${e.port} (${e.addr})`).join(", ")}. The firewall state could not be read without root, so exposure may or may not be restricted. Re-run with \`sudo linvisor\` to confirm.`,
         evidence: exposed.map((e) => `${e.svc}\t:${e.port}\t${e.addr}`).join("\n"),
-        fix: "Bind each service to 127.0.0.1 in its own config, or re-run with `sudo linux-doctor` to verify the firewall rules.",
+        fix: "Bind each service to 127.0.0.1 in its own config, or re-run with `sudo linvisor` to verify the firewall rules.",
         confidence: "medium",
       }));
       return findings;

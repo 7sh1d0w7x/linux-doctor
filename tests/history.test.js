@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { score, scoreBreakdown, historyFile, loadHistory, saveRun, newFindings, diffSinceLast, changeMessage, isHistoryDisabled, SCORING_VERSION } from "../src/history.js";
@@ -195,6 +195,54 @@ test("historyFile: respects LINUX_DOCTOR_HISTORY override", () => {
     assert.equal(historyFile(), "/tmp/ld-test-history.json");
   } finally {
     delete process.env.LINUX_DOCTOR_HISTORY;
+  }
+});
+
+test("historyFile: LINVISOR_HISTORY is primary, legacy env still falls back", () => {
+  const prevNew = process.env.LINVISOR_HISTORY;
+  const prevOld = process.env.LINUX_DOCTOR_HISTORY;
+  try {
+    delete process.env.LINVISOR_HISTORY;
+    delete process.env.LINUX_DOCTOR_HISTORY;
+    process.env.LINVISOR_HISTORY = "/tmp/linvisor-new-history.json";
+    process.env.LINUX_DOCTOR_HISTORY = "/tmp/linvisor-old-history.json";
+    assert.equal(historyFile(), "/tmp/linvisor-new-history.json", "primary env wins");
+    delete process.env.LINVISOR_HISTORY;
+    assert.equal(historyFile(), "/tmp/linvisor-old-history.json", "legacy env remains a fallback");
+  } finally {
+    if (prevNew === undefined) delete process.env.LINVISOR_HISTORY;
+    else process.env.LINVISOR_HISTORY = prevNew;
+    if (prevOld === undefined) delete process.env.LINUX_DOCTOR_HISTORY;
+    else process.env.LINUX_DOCTOR_HISTORY = prevOld;
+  }
+});
+
+test("loadHistory: reads the legacy linux-doctor file when the new path is missing", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ld-hist-migrate-"));
+  const prevXdg = process.env.XDG_DATA_HOME;
+  const prevNew = process.env.LINVISOR_HISTORY;
+  const prevOld = process.env.LINUX_DOCTOR_HISTORY;
+  try {
+    const legacy = join(dir, "linux-doctor");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(join(legacy, "history.json"), JSON.stringify({
+      version: 2,
+      runs: [{ at: "2026-09-01T00:00:00Z", score: 90, findings: [] }],
+    }));
+    process.env.XDG_DATA_HOME = dir;
+    delete process.env.LINVISOR_HISTORY;
+    delete process.env.LINUX_DOCTOR_HISTORY;
+    const runs = loadHistory();
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].score, 90);
+  } finally {
+    if (prevXdg === undefined) delete process.env.XDG_DATA_HOME;
+    else process.env.XDG_DATA_HOME = prevXdg;
+    if (prevNew === undefined) delete process.env.LINVISOR_HISTORY;
+    else process.env.LINVISOR_HISTORY = prevNew;
+    if (prevOld === undefined) delete process.env.LINUX_DOCTOR_HISTORY;
+    else process.env.LINUX_DOCTOR_HISTORY = prevOld;
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

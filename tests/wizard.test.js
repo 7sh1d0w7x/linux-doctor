@@ -84,7 +84,7 @@ test("wizard: failed install and notify are reported, never thrown", async () =>
 
 test("wizard: --init parses as a boolean flag", async () => {
   const { parseArgs } = await import("../src/args.js");
-  const out = parseArgs(["node", "bin/doctor.js", "--init"]);
+  const out = parseArgs(["node", "bin/linvisor.js", "--init"]);
   assert.equal(out.init, true);
   assert.equal(out.error, null);
 });

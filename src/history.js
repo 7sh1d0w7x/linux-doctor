@@ -3,7 +3,7 @@
  * Report history and health score.
  *
  * Every run is appended to a small JSON file (default:
- * ~/.local/share/linux-doctor/history.json, override with LINUX_DOCTOR_HISTORY)
+ * ~/.local/share/linvisor/history.json, override with LINVISOR_HISTORY)
  * so we can show a health score, "new since last check", and a trend over
  * time. History is a bonus, never a dependency: if the file cannot be read or
  * written, every function here fails silently.
@@ -11,7 +11,8 @@
 import { readFileSync, rmSync } from "node:fs";
 
 import { atomicWrite } from "./fsx.js";
-import { historyFile } from "./paths.js";
+import { historyFile, legacyHistoryFile } from "./paths.js";
+import { envValue } from "./env.js";
 import { SEV_PENALTY, SEV_ESCALATION, SEV_ESCALATE_FROM, SEV_ORDER } from "./severities.js";
 
 export { historyFile };
@@ -113,7 +114,7 @@ function coerceRun(run) {
  * bonus), but a file with SOME malformed entries keeps the well-formed ones —
  * repair-on-read loses as little continuity as possible.
  */
-export function loadHistory(file = historyFile()) {
+function readHistory(file) {
   try {
     const parsed = JSON.parse(readFileSync(file, "utf8"));
     if (parsed && Array.isArray(parsed.runs)) {
@@ -124,6 +125,18 @@ export function loadHistory(file = historyFile()) {
   } catch {
     /* missing or corrupt file — treat as no history */
   }
+  return null;
+}
+
+export function loadHistory(file = historyFile()) {
+  const primary = readHistory(file);
+  if (primary !== null) return primary;
+  // First run after the rename: preserve the old history until the next save
+  // writes it into the new location. An explicit file argument must not fall
+  // back to the user's real history.
+  if (file !== historyFile()) return [];
+  const legacy = legacyHistoryFile();
+  if (legacy && legacy !== file) return readHistory(legacy) ?? [];
   return [];
 }
 
@@ -266,11 +279,11 @@ export function cleanStreak(runs) {
 }
 
 /**
- * Whether history is explicitly turned off. `LINUX_DOCTOR_NO_HISTORY=1` is the
+ * Whether history is explicitly turned off. `LINVISOR_NO_HISTORY=1` is the
  * env override (handy in CI/cron where a writable data dir may not exist); the
  * CLI `--no-history` flag is OR-ed in by the caller. When disabled, runs are
  * neither read for diffing nor written — new/fixed tracking is simply silent.
  */
 export function isHistoryDisabled({ cliFlag = false } = {}) {
-  return cliFlag || /^(1|true|yes)$/i.test(process.env.LINUX_DOCTOR_NO_HISTORY || "");
+  return cliFlag || /^(1|true|yes)$/i.test(envValue("NO_HISTORY", ""));
 }

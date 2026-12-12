@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for considering a contribution to Linux Doctor! It's a small, focused
+Thanks for considering a contribution to LinVisor! It's a small, focused
 project — keep it that way.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -62,7 +62,7 @@ reproduce a wrong finding — or just want your distro in the corpus — record 
 fixture:
 
 ```bash
-LINUX_DOCTOR_RECORD=tests/fixtures/<distro>-<version>.json node bin/doctor.js --no-history
+LINVISOR_RECORD=tests/fixtures/<distro>-<version>.json node bin/linvisor.js --no-history
 gzip -9 tests/fixtures/<distro>-<version>.json
 ```
 
@@ -104,7 +104,7 @@ So, for a contribution here:
 
 ## License & CLA (important)
 
-Linux Doctor is **dual-licensed**:
+LinVisor is **dual-licensed**:
 
 1. **GPL-3.0-or-later** — for open-source use (see [LICENSE](LICENSE)).
 2. **A commercial license** — for companies that need to use it inside

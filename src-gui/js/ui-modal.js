@@ -64,7 +64,7 @@ function openHelp() {
     '<div><kbd>?</kbd></div><div>Show this help</div>' +
     "</div>" +
     '<div class="mx-sub" style="margin-top:14px">Full documentation: ' +
-    '<a class="reportbtn" href="https://github.com/7sh1d0w7x/linux-doctor/tree/main/docs" target="_blank" rel="noopener">docs</a>' +
-    ' · <a class="reportbtn" href="https://github.com/7sh1d0w7x/linux-doctor/blob/main/docs/checks.md" target="_blank" rel="noopener">checks</a>' +
+    '<a class="reportbtn" href="https://github.com/7sh1d0w7x/linvisor/tree/main/docs" target="_blank" rel="noopener">docs</a>' +
+    ' · <a class="reportbtn" href="https://github.com/7sh1d0w7x/linvisor/blob/main/docs/checks.md" target="_blank" rel="noopener">checks</a>' +
     "</div>", "Keyboard shortcuts");
 }

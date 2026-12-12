@@ -1,4 +1,4 @@
-🩺 Linux Doctor
+🩺 LinVisor
 ==============
 System: Arch Linux · Kernel 6.16.1 · 12 core(s) · up 40m
 
@@ -23,5 +23,5 @@ Ran 36 check(s).
    How to fix: Close unused browser tabs, then re-run this check.
 
 ──────────────────────────────
-Linux Doctor only reads system information — it never modifies anything.
-Report bugs or request checks at: github.com/7sh1d0w7x/linux-doctor
+LinVisor only reads system information — it never modifies anything.
+Report bugs or request checks at: github.com/7sh1d0w7x/linvisor

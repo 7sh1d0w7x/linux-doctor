@@ -45,7 +45,7 @@ test("pro-loader: with Pro module, premium check appears via init()", async () =
 
 test("pro-loader: --check-list shows premium flag only with Pro", async () => {
   const { spawnSync } = await import("node:child_process");
-  const base = spawnSync("node", ["bin/doctor.js", "--check-list"], { encoding: "utf8" });
+  const base = spawnSync("node", ["bin/linvisor.js", "--check-list"], { encoding: "utf8" });
   const baseList = JSON.parse(base.stdout);
   const baseHasPro = baseList.some((c) => c.premium);
   assert.equal(baseHasPro, false, "without Pro, no premium in --check-list");
@@ -54,7 +54,7 @@ test("pro-loader: --check-list shows premium flag only with Pro", async () => {
     console.log("# skip: pro/index.mjs not present");
     return;
   }
-  const withPro = spawnSync("node", ["bin/doctor.js", "--check-list"], {
+  const withPro = spawnSync("node", ["bin/linvisor.js", "--check-list"], {
     encoding: "utf8",
     env: { ...process.env, LINUX_DOCTOR_PRO_MODULE: PRO_ENTRY, LINUX_DOCTOR_LICENSE: "good-key" },
   });

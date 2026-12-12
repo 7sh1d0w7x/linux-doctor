@@ -83,7 +83,7 @@ function reportMarkdown(data) {
   const lines = [];
   // Markdown viewers (GitHub, VSCode…) render emoji from their own fonts,
   // so the stethoscope is safe — and wanted — here, unlike inside the app UI.
-  lines.push("# \u{1fa7a} Linux Doctor report");
+  lines.push("# \u{1fa7a} LinVisor report");
   lines.push("");
   lines.push("- **System:** " + [scrub(system.distro), scrub(system.kernel), (system.cores || "?") + " core(s)", "up " + scrub(system.uptime)].filter(Boolean).join(" \u00b7 "));
   if (typeof data.score === "number") {
@@ -120,7 +120,7 @@ function downloadMarkdown(data) {
   const a = document.createElement("a");
   const ts = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = "linux-doctor-" + ts + ".md";
+  a.download = "linvisor-" + ts + ".md";
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);

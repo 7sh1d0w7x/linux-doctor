@@ -8,7 +8,7 @@ import { fixCommandFor } from "../src/interactive.js";
 import { parseArgs } from "../src/args.js";
 import { SCORING_VERSION } from "../src/history.js";
 
-const parse = (...flags) => parseArgs(["node", "bin/doctor.js", ...flags]);
+const parse = (...flags) => parseArgs(["node", "bin/linvisor.js", ...flags]);
 
 // ---------- fix.js ----------
 

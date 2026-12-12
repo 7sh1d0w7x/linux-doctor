@@ -79,7 +79,7 @@ function setup() {
 }
 
 function runFix({ plugins, bin, dir }, extraArgs) {
-  return spawnSync(process.execPath, ["bin/doctor.js", "--fix", ...extraArgs], {
+  return spawnSync(process.execPath, ["bin/linvisor.js", "--fix", ...extraArgs], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 120000,

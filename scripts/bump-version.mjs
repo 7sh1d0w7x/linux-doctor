@@ -9,11 +9,11 @@
  *  - package-lock.json (root + packages."")
  *  - src-tauri/Cargo.toml
  *  - src-tauri/tauri.conf.json
- *  - packaging/linux-doctor.1  (.TH date + version)
+ *  - packaging/linvisor.1  (.TH date + version)
  *  - packaging/PKGBUILD  (pkgver + sha256sums=SKIP)
- *  - packaging/linux-doctor.spec and packaging/obs/linux-doctor.spec  (Version + %changelog)
+ *  - packaging/linvisor.spec and packaging/obs/linvisor.spec  (Version + %changelog)
  *  - packaging/aur/.SRCINFO  (pkgver + source + sha256sums)
- *  - packaging/com.zshadow7x.linuxdoctor.metainfo.xml  (AppStream releases)
+ *  - packaging/com.zshadow7x.linvisor.metainfo.xml  (AppStream releases)
  * Then regenerates docs/checks.md
  */
 
@@ -65,15 +65,15 @@ bumpText("src-tauri/Cargo.toml", (s) =>
 // 3b. src-tauri/Cargo.lock — `cargo --locked` (CI clippy/build) fails if the
 // package's own recorded version drifts from Cargo.toml.
 bumpText("src-tauri/Cargo.lock", (s) =>
-  s.replace(/(name = "linux-doctor"\r?\nversion = ")[^"]*(")/, `$1${version}$2`)
+  s.replace(/(name = "linvisor"\r?\nversion = ")[^"]*(")/, `$1${version}$2`)
 );
 
 // 4. src-tauri/tauri.conf.json
 bumpJson("src-tauri/tauri.conf.json", (j) => { j.version = version; });
 
-// 5. packaging/linux-doctor.1  -> .TH LINUX-DOCTOR 1 "YYYY-MM-DD" "linux-doctor X.Y.Z"
-bumpText("packaging/linux-doctor.1", (s) =>
-  s.replace(/^\.TH LINUX-DOCTOR 1 ".*?" "linux-doctor .*?"/m, `.TH LINUX-DOCTOR 1 "${date}" "linux-doctor ${version}"`)
+// 5. packaging/linvisor.1  -> .TH LINVISOR 1 "YYYY-MM-DD" "linvisor X.Y.Z"
+bumpText("packaging/linvisor.1", (s) =>
+  s.replace(/^\.TH LINVISOR 1 ".*?" "linvisor .*?"/m, `.TH LINVISOR 1 "${date}" "linvisor ${version}"`)
 );
 
 // 6. packaging/aur/PKGBUILD  -> pkgver=X.Y.Z + pkgrel=1 + sha256sums=('SKIP')
@@ -96,7 +96,7 @@ bumpText("packaging/aur/.SRCINFO", (s) => {
   // pkgver 0.7.1 next to a v0.6.0 tarball, which makepkg and the AUR reject.
   out = out.replace(
     /^\tsource = .*$/m,
-    `\tsource = linux-doctor-${version}.tar.gz::https://github.com/7sh1d0w7x/linux-doctor/archive/refs/tags/v${version}.tar.gz`,
+    `\tsource = linvisor-${version}.tar.gz::https://github.com/7sh1d0w7x/linvisor/archive/refs/tags/v${version}.tar.gz`,
   );
   return out;
 });
@@ -122,13 +122,13 @@ const specBump = (s) => {
   }
   return out;
 };
-bumpText("packaging/linux-doctor.spec", specBump);
-bumpText("packaging/obs/linux-doctor.spec", specBump);
+bumpText("packaging/linvisor.spec", specBump);
+bumpText("packaging/obs/linvisor.spec", specBump);
 
-// 8. packaging/com.zshadow7x.linuxdoctor.metainfo.xml — the AppStream
+// 8. packaging/com.zshadow7x.linvisor.metainfo.xml — the AppStream
 // <releases> list is read by app stores and appstreamcli, and it used to drift:
 // after 0.6.1 the file still advertised 0.6.0. Newest entry first, idempotent.
-bumpText("packaging/com.zshadow7x.linuxdoctor.metainfo.xml", (s) => addRelease(s, version, date));
+bumpText("packaging/com.zshadow7x.linvisor.metainfo.xml", (s) => addRelease(s, version, date));
 
 // 9. Regenerate derived docs
 console.log("\n→ Regenerating docs/checks.md ...");

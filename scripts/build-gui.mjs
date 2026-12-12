@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Build script for the Linux Doctor dashboard.
+ * Build script for the LinVisor dashboard.
  *
  * Concatenates src-gui/css/*.css and src-gui/js/*.js into a single
  * index.html. The output is what web.js, Tauri, and --html all consume.
@@ -77,6 +77,12 @@ function readOrdered(dir, order, ext) {
 
 // The author's mark, inlined so the dashboard stays one self-contained file.
 const brandMark = readFileSync(join(SRC, "brand", "monogram.png")).toString("base64");
+const inlineBrand = (svg) => svg
+  .replace(/<title[^>]*>[\s\S]*?<\/title>/g, "")
+  .replace(/\saria-labelledby="title"/g, "");
+const brandIconLight = inlineBrand(readFileSync(join(SRC, "brand", "linvisor-micro-light.svg"), "utf8"));
+const brandIconDark = inlineBrand(readFileSync(join(SRC, "brand", "linvisor-micro-dark.svg"), "utf8"));
+const favicon = `data:image/svg+xml,${encodeURIComponent(brandIconDark)}`;
 
 const css = readOrdered(join(SRC, "css"), CSS_ORDER, ".css");
 const js = readOrdered(join(SRC, "js"), JS_ORDER, ".js");
@@ -87,8 +93,8 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080a11">
-<title>Linux Doctor</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 13h4l2.5-7 4 12 3-8 1.5 3H22' fill='none' stroke='%233ee29a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>LinVisor</title>
+<link rel="icon" href="${favicon}">
 <style>
 ${css}
 </style>
@@ -98,9 +104,10 @@ ${css}
 <div class="wrap">
   <header>
     <div class="hdr-id">
-      <a id="brand" class="brand" href="#overview" aria-label="Linux Doctor — go to Overview">
-        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M2 13h4l2.5-7 4 12 3-8 1.5 3H22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <h1>Linux Doctor</h1>
+      <a id="brand" class="brand" href="#overview" aria-label="LinVisor — go to Overview">
+        <span class="logo brand-logo brand-logo-light" aria-hidden="true">${brandIconLight}</span>
+        <span class="logo brand-logo brand-logo-dark" aria-hidden="true">${brandIconDark}</span>
+        <h1>LinVisor</h1>
       </a>
       <div class="sysinfo" id="sysinfo" role="status">Loading…</div>
     </div>
@@ -243,7 +250,7 @@ ${css}
   <footer>
     <span id="sbar-view" class="sbar-view">Overview</span>
     <span id="sbar-check" class="sbar-check" hidden></span>
-    <span class="sbar-note">Linux Doctor only reads system information — it never modifies anything.</span>
+    <span class="sbar-note">LinVisor only reads system information — it never modifies anything.</span>
     <span class="sbar-hints"><kbd>↑</kbd> <kbd>↓</kbd> navigate · <kbd>Enter</kbd> open/close · <kbd>/</kbd> search · <kbd>Ctrl</kbd> <kbd>K</kbd> palette · <kbd>1</kbd>–<kbd>5</kbd> views · <kbd>Esc</kbd> clear</span>
     <span class="sbar-brand" title="Built by 7sh1d0w7x"><img class="sbar-mark" src="data:image/png;base64,${brandMark}" alt="" width="29" height="18">7sh1d0w7x</span>
   </footer>

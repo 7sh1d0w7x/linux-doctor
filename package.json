@@ -1,10 +1,11 @@
 {
-  "name": "linux-doctor",
+  "name": "linvisor",
   "version": "0.9.2",
-  "description": "Read-only health checks for your Linux system — finds real problems, explains what went wrong, and tells you exactly how to fix them.",
+  "description": "LinVisor — evidence-driven Linux diagnostics. Read-only health checks that find real problems, explain what went wrong, and tell you exactly how to fix them.",
   "type": "module",
   "bin": {
-    "linux-doctor": "bin/doctor.js"
+    "linvisor": "bin/linvisor.js",
+    "linux-doctor": "bin/linvisor.js"
   },
   "files": [
     "bin",
@@ -15,6 +16,7 @@
     "COMMERCIAL-LICENSE.md",
     "CONTRIBUTING.md",
     "packaging",
+    "docs/branding",
     "docs/checks.md",
     "docs/cli.md",
     "docs/configuration.md",
@@ -46,11 +48,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/7sh1d0w7x/linux-doctor.git"
+    "url": "git+https://github.com/7sh1d0w7x/linvisor.git"
   },
-  "homepage": "https://github.com/7sh1d0w7x/linux-doctor#readme",
+  "homepage": "https://github.com/7sh1d0w7x/linvisor#readme",
   "bugs": {
-    "url": "https://github.com/7sh1d0w7x/linux-doctor/issues"
+    "url": "https://github.com/7sh1d0w7x/linvisor/issues"
   },
   "author": "7sh1d0w7x",
   "keywords": [

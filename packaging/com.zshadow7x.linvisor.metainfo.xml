@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.zshadow7x.linuxdoctor</id>
-  <launchable type="desktop-id">com.zshadow7x.linuxdoctor.desktop</launchable>
-  <name>Linux Doctor</name>
+  <id>com.zshadow7x.linvisor</id>
+  <launchable type="desktop-id">com.zshadow7x.linvisor.desktop</launchable>
+  <name>LinVisor</name>
   <summary>Read-only health checks that explain what's wrong and how to fix it</summary>
 
   <developer id="io.github.zshadow7x">
@@ -14,7 +14,7 @@
 
   <description>
     <p>
-      Linux Doctor runs safe, read-only checks and returns the conclusion instead
+      LinVisor runs safe, read-only checks and returns the conclusion instead
       of a wall of raw output: what is wrong, why it matters, and the one command
       to fix it. It remembers the previous run, so every report tells you what is
       new, what got fixed, and what stayed the same.
@@ -57,19 +57,19 @@
     <keyword>performance</keyword>
   </keywords>
 
-  <url type="homepage">https://github.com/7sh1d0w7x/linux-doctor</url>
-  <url type="bugtracker">https://github.com/7sh1d0w7x/linux-doctor/issues</url>
-  <url type="vcs-browser">https://github.com/7sh1d0w7x/linux-doctor</url>
-  <url type="help">https://github.com/7sh1d0w7x/linux-doctor/blob/main/docs/cli.md</url>
-  <url type="contribute">https://github.com/7sh1d0w7x/linux-doctor/blob/main/CONTRIBUTING.md</url>
+  <url type="homepage">https://github.com/7sh1d0w7x/linvisor</url>
+  <url type="bugtracker">https://github.com/7sh1d0w7x/linvisor/issues</url>
+  <url type="vcs-browser">https://github.com/7sh1d0w7x/linvisor</url>
+  <url type="help">https://github.com/7sh1d0w7x/linvisor/blob/main/docs/cli.md</url>
+  <url type="contribute">https://github.com/7sh1d0w7x/linvisor/blob/main/CONTRIBUTING.md</url>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/7sh1d0w7x/linux-doctor/main/docs/screenshots/dashboard-light.png</image>
+      <image>https://raw.githubusercontent.com/7sh1d0w7x/linvisor/main/docs/screenshots/dashboard-light.png</image>
       <caption>Health score, START HERE action, and findings grouped by severity.</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/7sh1d0w7x/linux-doctor/main/docs/screenshots/dashboard-dark.png</image>
+      <image>https://raw.githubusercontent.com/7sh1d0w7x/linvisor/main/docs/screenshots/dashboard-dark.png</image>
       <caption>The same dashboard in the dark theme.</caption>
     </screenshot>
   </screenshots>
@@ -87,52 +87,52 @@
 
   <releases>
     <release version="0.9.2" date="2026-12-05">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.9.2</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.9.2</url>
     </release>
     <release version="0.9.1" date="2026-11-28">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.9.1</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.9.1</url>
     </release>
     <release version="0.9.0" date="2026-11-25">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.9.0</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.9.0</url>
     </release>
     <release version="0.8.4" date="2026-11-06">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.8.4</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.8.4</url>
     </release>
     <release version="0.8.3" date="2026-11-03">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.8.3</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.8.3</url>
     </release>
     <release version="0.8.2" date="2026-10-31">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.8.2</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.8.2</url>
     </release>
     <release version="0.8.1" date="2026-10-24">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.8.1</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.8.1</url>
     </release>
     <release version="0.8.0" date="2026-10-17">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.8.0</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.8.0</url>
     </release>
     <release version="0.7.3" date="2026-10-10">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.7.3</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.7.3</url>
     </release>
     <release version="0.7.2" date="2026-10-03">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.7.2</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.7.2</url>
     </release>
     <release version="0.7.1" date="2026-09-26">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.7.1</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.7.1</url>
     </release>
     <release version="0.7.0" date="2026-09-22">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.7.0</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.7.0</url>
     </release>
     <release version="0.6.1" date="2026-09-17">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.6.1</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.6.1</url>
     </release>
     <release version="0.6.0" date="2026-09-13">
-      <url>https://github.com/7sh1d0w7x/linux-doctor/releases/tag/v0.6.0</url>
+      <url>https://github.com/7sh1d0w7x/linvisor/releases/tag/v0.6.0</url>
     </release>
     <release version="0.5.0" date="2026-09-05"/>
     <release version="0.4.0" date="2026-08-28"/>
   </releases>
 
   <provides>
-    <binary>linux-doctor</binary>
+    <binary>linvisor</binary>
   </provides>
 </component>

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Linux Doctor desktop shell.
+//! LinVisor desktop shell.
 //!
 //! This crate is intentionally thin: it renders the shared dashboard
 //! (`src-gui/index.html`) in a native window and runs the existing Node CLI
-//! (`bin/doctor.js --json`) to produce the report. All health-check logic
+//! (`bin/linvisor.js --json`) to produce the report. All health-check logic
 //! lives in the Node side — the Rust code only shells out to it.
 //!
 //! ## Why a loopback HTTP server instead of Tauri IPC?
@@ -67,29 +67,36 @@ fn cached_collect(
     Ok(data)
 }
 
-/// Where the linux-doctor Node CLI lives, in priority order:
-/// 1. `$LINUX_DOCTOR_ROOT` — explicit override.
+fn env_compat(primary: &str, legacy: &str) -> Option<String> {
+    std::env::var(primary)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var(legacy).ok().filter(|v| !v.is_empty()))
+}
+
+/// Where the LinVisor Node CLI lives, in priority order:
+/// 1. `$LINVISOR_ROOT` (or the legacy `$LINUX_DOCTOR_ROOT`) — explicit override.
 /// 2. Bundled resources — production installs (see `bundle.resources`).
 /// 3. The current working directory — `tauri dev` runs from the project root.
 fn repo_root(app: &tauri::AppHandle) -> PathBuf {
-    if let Ok(root) = std::env::var("LINUX_DOCTOR_ROOT") {
+    if let Some(root) = env_compat("LINVISOR_ROOT", "LINUX_DOCTOR_ROOT") {
         let p = PathBuf::from(&root);
-        if !root.is_empty() && p.join("bin").join("doctor.js").exists() {
+        if p.join("bin").join("linvisor.js").exists() || p.join("bin").join("doctor.js").exists() {
             return p;
         }
     }
     if let Ok(dir) = app.path().resource_dir() {
         // tauri-build's glob mapping only preserves file names, so a partial
         // or stale copy is possible; require a nested file too, not just
-        // `bin/doctor.js`, or we'd silently run a broken CLI.
-        let candidate = dir.join("bin").join("doctor.js");
+        // `bin/linvisor.js`, or we'd silently run a broken CLI.
+        let candidate = dir.join("bin").join("linvisor.js");
         let checks_ok = dir.join("src").join("checks").join("memory.js").exists();
         if candidate.exists() && checks_ok {
             return dir;
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
-        if cwd.join("bin").join("doctor.js").exists() {
+        if cwd.join("bin").join("linvisor.js").exists() {
             return cwd;
         }
     }
@@ -98,20 +105,20 @@ fn repo_root(app: &tauri::AppHandle) -> PathBuf {
 }
 
 /// Resolves the Node interpreter used to run the CLI, in priority order:
-/// 1. `$LINUX_DOCTOR_NODE` — explicit override for custom installs.
+/// 1. `$LINVISOR_NODE` — explicit override for custom installs.
 /// 2. `<resources>/runtime/node` — a bundled runtime shipped inside the
 ///    package (release packaging can drop a Node binary there so end users
 ///    need nothing on their PATH).
-/// 3. `LINUX_DOCTOR_NODE=nodejs` fallback — Debian/Ubuntu sometimes ships
+/// 3. `LINVISOR_NODE=nodejs` fallback — Debian/Ubuntu sometimes ships
 ///    the binary as `nodejs` instead of `node`.
 /// 4. Plain `"node"` from PATH — the common case today.
 fn node_bin(app: &tauri::AppHandle) -> PathBuf {
-    if let Ok(p) = std::env::var("LINUX_DOCTOR_NODE") {
+    if let Some(p) = env_compat("LINVISOR_NODE", "LINUX_DOCTOR_NODE") {
         let b = PathBuf::from(&p);
         if !p.is_empty() && b.is_file() {
             return b;
         }
-        // Allow bare command name in LINUX_DOCTOR_NODE (e.g. "nodejs")
+        // Allow bare command name in LINVISOR_NODE (e.g. "nodejs")
         if !p.is_empty() && !p.contains('/') {
             return PathBuf::from(p);
         }
@@ -155,7 +162,7 @@ fn which(bin: &str) -> Option<PathBuf> {
 fn collect_report(root: &PathBuf, node: &PathBuf, save: bool) -> Result<Vec<u8>, String> {
     let mut command = Command::new(node);
     command
-        .args(["bin/doctor.js", "--json"])
+        .args(["bin/linvisor.js", "--json"])
         .current_dir(root)
         .env_remove("LD_LIBRARY_PATH")
         .env_remove("LD_PRELOAD")
@@ -167,14 +174,14 @@ fn collect_report(root: &PathBuf, node: &PathBuf, save: bool) -> Result<Vec<u8>,
         // diagnostic must observe the system, not the shell's workaround.
         .env_remove("LIBGL_ALWAYS_SOFTWARE");
     if !save {
-        command.env("LINUX_DOCTOR_NO_SAVE", "1");
+        command.env("LINVISOR_NO_SAVE", "1");
     }
     let out = command
         .output()
         .map_err(|e| {
             format!(
-                "Could not run Node.js ({e}). Linux Doctor needs Node.js >= 20.\n\
-                 Try: `node --version` — if `node` is missing but `nodejs` exists, set LINUX_DOCTOR_NODE=nodejs,\n\
+                "Could not run Node.js ({e}). LinVisor needs Node.js >= 20.\n\
+                 Try: `node --version` — if `node` is missing but `nodejs` exists, set LINVISOR_NODE=nodejs,\n\
                  or install Node 20+ (https://nodejs.org) and ensure `node` is on your PATH.\n\
                  AppImage users: the bundle will use <resources>/runtime/node if present — see README #download."
             )
@@ -184,7 +191,7 @@ fn collect_report(root: &PathBuf, node: &PathBuf, save: bool) -> Result<Vec<u8>,
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
         return Err(format!(
-            "linux-doctor exited with code {code}.\n{stderr}\n{stdout}"
+            "linvisor exited with code {code}.\n{stderr}\n{stdout}"
         ));
     }
     Ok(out.stdout)
@@ -196,7 +203,7 @@ fn collect_report(root: &PathBuf, node: &PathBuf, save: bool) -> Result<Vec<u8>,
 /// no system scanning, so this is cheap.
 fn collect_checks(root: &PathBuf, node: &PathBuf) -> Result<Vec<u8>, String> {
     let out = Command::new(node)
-        .args(["bin/doctor.js", "--check-list"])
+        .args(["bin/linvisor.js", "--check-list"])
         .current_dir(root)
         .env_remove("LD_LIBRARY_PATH")
         .env_remove("LD_PRELOAD")
@@ -206,13 +213,13 @@ fn collect_checks(root: &PathBuf, node: &PathBuf) -> Result<Vec<u8>, String> {
         .output()
         .map_err(|e| {
             format!(
-                "Could not run Node.js ({e}). Linux Doctor needs Node.js >= 20 with `node` on your PATH — or set LINUX_DOCTOR_NODE to a Node binary."
+                "Could not run Node.js ({e}). LinVisor needs Node.js >= 20 with `node` on your PATH — or set LINVISOR_NODE to a Node binary."
             )
         })?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         return Err(format!(
-            "linux-doctor --check-list exited with code {}.\n{stderr}",
+            "linvisor --check-list exited with code {}.\n{stderr}",
             out.status.code().unwrap_or(-1)
         ));
     }
@@ -235,7 +242,7 @@ fn run_cli(root: &PathBuf, node: &PathBuf, args: &[&str]) -> (i32, String, Strin
             127,
             String::new(),
             format!(
-                "Could not run Node.js ({e}). Linux Doctor needs Node.js >= 20 with `node` on your PATH — or set LINUX_DOCTOR_NODE to a Node binary."
+                "Could not run Node.js ({e}). LinVisor needs Node.js >= 20 with `node` on your PATH — or set LINVISOR_NODE to a Node binary."
             ),
         ),
     }
@@ -259,7 +266,7 @@ fn serve_report(root: PathBuf, node: PathBuf) {
                 return;
             }
         };
-        eprintln!("🩺 Linux Doctor report server: http://127.0.0.1:{REPORT_PORT}/report");
+        eprintln!("🩺 LinVisor report server: http://127.0.0.1:{REPORT_PORT}/report");
         let report_cache: Cache = Arc::new(Mutex::new(None));
         let checks_cache: Cache = Arc::new(Mutex::new(None));
         for stream in listener.incoming().flatten() {
@@ -492,13 +499,13 @@ fn handle_client(
             }
         }
         ("GET", "/history") | ("GET", "/history/") => {
-            cli_json(&["bin/doctor.js", "--history-json"])
+            cli_json(&["bin/linvisor.js", "--history-json"])
         }
         ("GET", "/api/ignore") | ("GET", "/api/ignore/") => {
-            cli_json(&["bin/doctor.js", "--ignore-list-json"])
+            cli_json(&["bin/linvisor.js", "--ignore-list-json"])
         }
         ("POST", "/api/history/clear") | ("POST", "/api/history/clear/") => {
-            let (code, _out, _err) = run_cli(root, node, &["bin/doctor.js", "--history-clear"]);
+            let (code, _out, _err) = run_cli(root, node, &["bin/linvisor.js", "--history-clear"]);
             if code == 0 {
                 (
                     "200 OK",
@@ -512,10 +519,10 @@ fn handle_client(
             }
         }
         ("GET", "/thresholds") | ("GET", "/thresholds/") => {
-            cli_json(&["bin/doctor.js", "--thresholds-json"])
+            cli_json(&["bin/linvisor.js", "--thresholds-json"])
         }
         ("POST", "/thresholds") | ("POST", "/thresholds/") => {
-            cli_json(&["bin/doctor.js", "--thresholds-set", &body])
+            cli_json(&["bin/linvisor.js", "--thresholds-set", &body])
         }
         ("POST", "/api/ignore") | ("POST", "/api/ignore/") => {
             let pattern = serde_json::from_str::<serde_json::Value>(&body)
@@ -523,7 +530,7 @@ fn handle_client(
                 .and_then(|v| v.get("pattern").and_then(|p| p.as_str()).map(String::from));
             match pattern {
                 Some(p) if !p.is_empty() => {
-                    let (status, bytes) = cli_json(&["bin/doctor.js", "--ignore-add", &p]);
+                    let (status, bytes) = cli_json(&["bin/linvisor.js", "--ignore-add", &p]);
                     if status == "200 OK" {
                         (
                             "200 OK",
@@ -599,17 +606,17 @@ pub fn run() {
             match tray_result {
                 Ok(Ok(())) => {}
                 Ok(Err(e)) => {
-                    eprintln!("⚠️  linux-doctor: tray unavailable ({e}) — continuing without it")
+                    eprintln!("⚠️  linvisor: tray unavailable ({e}) — continuing without it")
                 }
                 Err(_) => {
-                    eprintln!("⚠️  linux-doctor: no system tray library — continuing without it")
+                    eprintln!("⚠️  linvisor: no system tray library — continuing without it")
                 }
             }
             fit_window(app);
             // Quiet startup update check a few seconds in, so it never races
             // the first paint or the initial scan. Opt out with
-            // LINUX_DOCTOR_NO_UPDATE=1 (also useful in tests/dev).
-            if std::env::var("LINUX_DOCTOR_NO_UPDATE").is_err() {
+            // LINVISOR_NO_UPDATE=1 (also useful in tests/dev).
+            if env_compat("LINVISOR_NO_UPDATE", "LINUX_DOCTOR_NO_UPDATE").is_none() {
                 let handle = app.handle().clone();
                 thread::spawn(move || {
                     thread::sleep(Duration::from_secs(12));
@@ -619,7 +626,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Linux Doctor");
+        .expect("error while running LinVisor");
 }
 
 /// Check GitHub Releases for a newer signed build and, with the user's
@@ -635,7 +642,7 @@ fn check_for_updates(app: &tauri::AppHandle, user_initiated: bool) {
         let updater = match app.updater() {
             Ok(u) => u,
             Err(e) => {
-                eprintln!("linux-doctor: updater unavailable: {e}");
+                eprintln!("linvisor: updater unavailable: {e}");
                 return;
             }
         };
@@ -645,7 +652,7 @@ fn check_for_updates(app: &tauri::AppHandle, user_initiated: bool) {
                 let app_after = app.clone();
                 app.dialog()
                     .message(format!(
-                        "Linux Doctor {version} is available. Install it now and restart?"
+                        "LinVisor {version} is available. Install it now and restart?"
                     ))
                     .title("Update available")
                     .kind(MessageDialogKind::Info)
@@ -661,10 +668,10 @@ fn check_for_updates(app: &tauri::AppHandle, user_initiated: bool) {
                         tauri::async_runtime::spawn(async move {
                             match update.download_and_install(|_, _| {}, || {}).await {
                                 Ok(()) => {
-                                    eprintln!("linux-doctor: update installed — restarting");
+                                    eprintln!("linvisor: update installed — restarting");
                                     app_install.restart();
                                 }
-                                Err(e) => eprintln!("linux-doctor: update install failed: {e}"),
+                                Err(e) => eprintln!("linvisor: update install failed: {e}"),
                             }
                         });
                     });
@@ -672,14 +679,14 @@ fn check_for_updates(app: &tauri::AppHandle, user_initiated: bool) {
             Ok(None) => {
                 if user_initiated {
                     app.dialog()
-                        .message("Linux Doctor is up to date.")
+                        .message("LinVisor is up to date.")
                         .title("No updates")
                         .kind(MessageDialogKind::Info)
                         .show(|_| {});
                 }
             }
             Err(e) => {
-                eprintln!("linux-doctor: update check failed: {e}");
+                eprintln!("linvisor: update check failed: {e}");
                 if user_initiated {
                     app.dialog()
                         .message(format!("Could not check for updates: {e}"))
@@ -709,7 +716,7 @@ fn build_tray(
     let root = root.to_path_buf();
     let node = node.to_path_buf();
 
-    let open = MenuItemBuilder::with_id("open", "Open Linux Doctor").build(app)?;
+    let open = MenuItemBuilder::with_id("open", "Open LinVisor").build(app)?;
     let runnow = MenuItemBuilder::with_id("runnow", "Run checks now").build(app)?;
     let autostart = CheckMenuItemBuilder::with_id("autostart", "Start at login")
         .checked(app.autolaunch().is_enabled().unwrap_or(false))
@@ -730,7 +737,7 @@ fn build_tray(
     let mut tray = TrayIconBuilder::with_id("ld-tray")
         .menu(&menu)
         .show_menu_on_left_click(true)
-        .tooltip("Linux Doctor — read-only health checks");
+        .tooltip("LinVisor — read-only health checks");
     if let Some(icon) = app.default_window_icon().cloned() {
         tray = tray.icon(icon);
     }
@@ -745,9 +752,7 @@ fn build_tray(
                 // coalesce, not stack.
                 static RUN_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
                 if RUN_IN_FLIGHT.swap(true, Ordering::SeqCst) {
-                    eprintln!(
-                        "linux-doctor: a check run is already in flight — ignoring the click"
-                    );
+                    eprintln!("linvisor: a check run is already in flight — ignoring the click");
                 } else {
                     // Same discipline as the report server's children: no env
                     // leakage, daemon-style one-shot with the desktop
@@ -757,7 +762,7 @@ fn build_tray(
                     let node = node.clone();
                     thread::spawn(move || {
                         let (_code, _out, _err) =
-                            run_cli(&root, &node, &["bin/doctor.js", "--notify"]);
+                            run_cli(&root, &node, &["bin/linvisor.js", "--notify"]);
                         RUN_IN_FLIGHT.store(false, Ordering::SeqCst);
                     });
                 }
@@ -784,12 +789,12 @@ fn build_tray(
                     Ok(on) => {
                         let _ = autostart.set_checked(on);
                         eprintln!(
-                            "linux-doctor: start at login {}",
+                            "linvisor: start at login {}",
                             if on { "enabled" } else { "disabled" }
                         );
                     }
                     Err(_) => {
-                        eprintln!("⚠️  linux-doctor: could not change start-at-login");
+                        eprintln!("⚠️  linvisor: could not change start-at-login");
                     }
                 }
             }
@@ -838,19 +843,19 @@ fn focus_main(app: &tauri::AppHandle) {
 /// both run on Mesa (NVIDIA's proprietary driver ships its own stack). A
 /// diagnostics dashboard does not need GPU acceleration, so when running
 /// from an AppImage we default to software GL before any GTK/WebKit code
-/// initializes. Opt out with LINUX_DOCTOR_HARDWARE_GL=1. The .deb and CLI
+/// initializes. Opt out with LINVISOR_HARDWARE_GL=1. The .deb and CLI
 /// are untouched: they use the host's matching WebKitGTK.
 fn software_gl_fallback() {
     let appimage = std::env::var_os("APPIMAGE").is_some();
     let already_set = std::env::var_os("LIBGL_ALWAYS_SOFTWARE").is_some();
-    let hardware_requested = std::env::var("LINUX_DOCTOR_HARDWARE_GL")
+    let hardware_requested = env_compat("LINVISOR_HARDWARE_GL", "LINUX_DOCTOR_HARDWARE_GL")
         .map(|v| v == "1")
         .unwrap_or(false);
     if appimage && !already_set && !hardware_requested {
         std::env::set_var("LIBGL_ALWAYS_SOFTWARE", "1");
         eprintln!(
-            "linux-doctor: running from an AppImage — defaulting to software GL \
-             (set LINUX_DOCTOR_HARDWARE_GL=1 to use hardware rendering)"
+            "linvisor: running from an AppImage — defaulting to software GL \
+             (set LINVISOR_HARDWARE_GL=1 to use hardware rendering)"
         );
     }
 }

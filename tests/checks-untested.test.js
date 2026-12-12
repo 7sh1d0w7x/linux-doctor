@@ -122,7 +122,7 @@ test("orphans: a couple of arch orphans is informational", async () => {
 // ----------------------------------------------------------- packages ---------
 
 // The dpkg lock probe exactly as src/checks/packages.js builds it. It compares
-// process groups, so a holder inside linux-doctor's own group (its own
+// process groups, so a holder inside linvisor's own group (its own
 // `apt-get check`, or the `updates` / `orphans` probes) is not reported as
 // another process. That self-accusation was #24.
 const LOCK_PROBE =
@@ -194,14 +194,14 @@ test("packages: an unheld lock file is not a lock", async () => {
 
 // `apt-get check` above, plus the `updates` and `orphans` checks, take the same
 // dpkg lock while this check runs. A plain `fuser` therefore reported
-// linux-doctor itself as "another process": run as root on a healthy machine,
+// linvisor itself as "another process": run as root on a healthy machine,
 // the user was told to wait for, or kill, the tool they were running (#24).
 //
 // The probe reports groups (`self <pgid>`, then `<pid> <pgid>`) and
 // `foreignLockHolders` applies the rule, so these assert the behaviour rather
 // than the spelling of the shell pipeline.
 
-test("packages: a holder in linux-doctor's own process group is not a lock (#24)", async () => {
+test("packages: a holder in linvisor's own process group is not a lock (#24)", async () => {
   const ctx = stubCtx({
     "dpkg --audit 2>&1 | head -20": "",
     "apt-get check 2>&1 | head -20": "",

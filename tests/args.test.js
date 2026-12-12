@@ -5,7 +5,7 @@ import { parseArgs } from "../src/args.js";
 
 // parseArgs receives the full argv (like process.argv) and slices off the
 // first two entries itself, so tests must mirror a real invocation.
-const parse = (...flags) => parseArgs(["node", "bin/doctor.js", ...flags]);
+const parse = (...flags) => parseArgs(["node", "bin/linvisor.js", ...flags]);
 
 test("parseArgs: unknown option is an error", () => {
   const out = parse("--jsonn");

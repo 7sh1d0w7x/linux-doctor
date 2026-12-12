@@ -5,7 +5,7 @@ downloads, see the [README](../README.md).
 
 ## Immutable / atomic distros
 
-Linux Doctor detects image-based systems and reports them in `system.atomic`
+LinVisor detects image-based systems and reports them in `system.atomic`
 (`immutable`, `imageBased`, `bootc`, `variant`, `pkg`). Some checks do not
 make sense on an immutable OS — most importantly `reboot`, which you cannot
 act on without an OS update rather than a local reboot. Such checks are
@@ -17,13 +17,13 @@ valid on atomic systems (e.g. `security` — firewall/SELinux) run normally.
 ## Ignore list
 
 Tired of the same finding every run? Hide it — per run with `--ignore`, or
-permanently in the config file (`~/.config/linux-doctor/config.json`,
-override with `LINUX_DOCTOR_CONFIG`):
+permanently in the config file (`~/.config/linvisor/config.json`,
+override with `LINVISOR_CONFIG`):
 
 ```bash
-linux-doctor --ignore "Suspend hooks are failing"
+linvisor --ignore "Suspend hooks are failing"
 # permanent:
-cat > ~/.config/linux-doctor/config.json <<'EOF'
+cat > ~/.config/linvisor/config.json <<'EOF'
 { "ignore": ["Suspend hooks are failing", "fw-fanctrl"] }
 EOF
 ```
@@ -36,13 +36,17 @@ has an **Ignore** button on every finding that saves the pattern for you.
 Manage the persistent list without editing JSON:
 
 ```bash
-linux-doctor --ignore-add fw-fanctrl          # title fragment
-linux-doctor --ignore-add services/failed     # code-shaped values go to the exact-match code list
-linux-doctor --ignore-remove fw-fanctrl
+linvisor --ignore-add fw-fanctrl          # title fragment
+linvisor --ignore-add services/failed     # code-shaped values go to the exact-match code list
+linvisor --ignore-remove fw-fanctrl
 ```
 
 The config is a bonus, never a dependency — if it cannot be read, nothing is
 ignored.
+
+Existing Linux Doctor configs keep working: `LINUX_DOCTOR_CONFIG` and
+`~/.config/linux-doctor/config.json` are read as fallbacks. The next write
+migrates the file to `LINVISOR_CONFIG` / `~/.config/linvisor/config.json`.
 
 Ignore is never silent: hidden findings are counted (`# ignored: N` in
 `--plain`, `ignoredCount` in `--json`, "N finding(s) hidden" in the terminal
@@ -97,12 +101,12 @@ above medium; `inotifyHighRatio` is no longer used.
 
 ## Plugins (custom checks)
 
-Drop any `.js` file into `~/.config/linux-doctor/checks/` (override with
-`LINUX_DOCTOR_PLUGINS`) and it becomes a check — no forking, no registry
+Drop any `.js` file into `~/.config/linvisor/checks/` (override with
+`LINVISOR_PLUGINS`) and it becomes a check — no forking, no registry
 edits. A plugin file exports an object shaped like a built-in check:
 
 ```js
-// ~/.config/linux-doctor/checks/example.js
+// ~/.config/linvisor/checks/example.js
 export default {
   id: "example",
   title: "Example custom check",
@@ -116,7 +120,7 @@ export default {
 };
 ```
 
-**Plugins are trusted code.** They are imported into the Linux Doctor process
+**Plugins are trusted code.** They are imported into the LinVisor process
 and run with its privileges (your user, your filesystem access) — the same as a
 script you run yourself. They are not sandboxed, there is no capability
 restriction, and a plugin can do anything the CLI can. Only install plugins you
@@ -135,13 +139,13 @@ stderr and are not listed, because they are not running.
 > your full user privileges — it can read and write anything you can. Linux
 > Doctor's own code is read-only by construction, but it cannot sandbox a
 > plugin. Only drop in files you have read and trust. The same applies to the
-> Pro add-on module (`LINUX_DOCTOR_PRO_MODULE`).
+> Pro add-on module (`LINVISOR_PRO_MODULE`).
 
 ## Caching
 
 The `updates` check refreshes package metadata, which is the slowest thing in
 a full run (~5s with dnf). Its result is cached for 30 minutes at
-`~/.cache/linux-doctor/updates.json` (override with `LINUX_DOCTOR_CACHE`;
-disable with `LINUX_DOCTOR_UPDATES_TTL_MS=0`). A failed check is never
+`~/.cache/linvisor/updates.json` (override with `LINVISOR_CACHE`;
+disable with `LINVISOR_UPDATES_TTL_MS=0`). A failed check is never
 cached, so the next run retries. The cache is a bonus, never a dependency —
 if it cannot be written, the check just runs uncached.

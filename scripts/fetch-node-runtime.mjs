@@ -52,7 +52,7 @@ if (existsSync(DEST)) {
   }
 }
 
-const work = mkdtempSync(join(tmpdir(), "linux-doctor-node-"));
+const work = mkdtempSync(join(tmpdir(), "linvisor-node-"));
 try {
   const res = await fetch(`https://nodejs.org/dist/${NODE_VERSION}/${FILE}`, {
     signal: AbortSignal.timeout(120_000),

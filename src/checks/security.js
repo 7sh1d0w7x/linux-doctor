@@ -32,7 +32,7 @@ export const security = defineCheck({
         severity: "info",
         code: "security/firewall-unknown",
         title: "Firewall status could not be determined",
-        detail: "`nft list ruleset` needs root to read the active ruleset and no firewalld/ufw/nftables service is active, so the firewall state is unknown. Re-run with `sudo linux-doctor` for a definitive answer.",
+        detail: "`nft list ruleset` needs root to read the active ruleset and no firewalld/ufw/nftables service is active, so the firewall state is unknown. Re-run with `sudo linvisor` for a definitive answer.",
         evidence: fw.evidence,
         fix: null,
         confidence: "medium",

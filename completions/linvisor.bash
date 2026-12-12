@@ -1,16 +1,16 @@
-_linux_doctor_checks() {
+_linvisor_checks() {
   local checks
-  checks=$(linux-doctor --list 2>/dev/null | grep -oP '^\s+\K[a-z][a-z0-9-]+(?=\s+—)' 2>/dev/null)
+  checks=$(linvisor --list 2>/dev/null | grep -oP '^\s+\K[a-z][a-z0-9-]+(?=\s+—)' 2>/dev/null)
   COMPREPLY=($(compgen -W "$checks" -- "${COMP_WORDS[COMP_CWORD]}"))
 }
 
-_linux_doctor() {
+_linvisor() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
   local prev="${COMP_WORDS[COMP_CWORD-1]}"
 
   case "$prev" in
     --check)
-      _linux_doctor_checks
+      _linvisor_checks
       return
       ;;
     --severity)
@@ -28,4 +28,4 @@ _linux_doctor() {
   fi
 }
 
-complete -F _linux_doctor linux-doctor
+complete -F _linvisor linvisor

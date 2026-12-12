@@ -19,7 +19,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: What should linux-doctor do?
+      description: What should linvisor do?
     validations:
       required: true
   - type: dropdown

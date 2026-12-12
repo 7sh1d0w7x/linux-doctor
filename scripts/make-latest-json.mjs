@@ -15,7 +15,7 @@
  * Usage:
  *   node scripts/make-latest-json.mjs <bundle-dir> <version> <tag> <owner/repo> [out]
  * e.g.
- *   node scripts/make-latest-json.mjs src-tauri/target/release/bundle 0.6.0 v0.6.0 7sh1d0w7x/linux-doctor
+ *   node scripts/make-latest-json.mjs src-tauri/target/release/bundle 0.6.0 v0.6.0 7sh1d0w7x/linvisor
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
@@ -69,7 +69,9 @@ if (!found) {
  * RELEASE_NOTES still wins so a hotfix release can override the text.
  */
 function notesFromChangelog(v) {
-  const path = process.env.LINUX_DOCTOR_CHANGELOG || join(dirname(fileURLToPath(import.meta.url)), "..", "CHANGELOG.md");
+  const path = process.env.LINVISOR_CHANGELOG
+    || process.env.LINUX_DOCTOR_CHANGELOG
+    || join(dirname(fileURLToPath(import.meta.url)), "..", "CHANGELOG.md");
   if (!existsSync(path)) return "";
   const lines = readFileSync(path, "utf8").split("\n");
   const start = lines.findIndex((l) => new RegExp(`^## \\[${v.replace(/\./g, "\\.")}\\]`).test(l));

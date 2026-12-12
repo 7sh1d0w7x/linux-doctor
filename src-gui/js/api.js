@@ -21,7 +21,7 @@ async function desktopFetch(path, q = "") {
   try {
     res = await fetch("http://127.0.0.1:17321" + path + q, { cache: "no-store" });
   } catch {
-    throw new Error("the Linux Doctor service is not reachable on 127.0.0.1:17321 (is the app still starting?)");
+    throw new Error("the LinVisor service is not reachable on 127.0.0.1:17321 (is the app still starting?)");
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");

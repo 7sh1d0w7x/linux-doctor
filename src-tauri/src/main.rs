@@ -2,5 +2,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 fn main() {
-    linux_doctor_lib::run()
+    linvisor_lib::run()
 }

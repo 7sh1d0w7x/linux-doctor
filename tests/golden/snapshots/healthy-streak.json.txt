@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "tool": "linux-doctor",
+  "tool": "linvisor",
   "version": "<version>",
   "generatedAt": "<generatedAt>",
   "findings": [],

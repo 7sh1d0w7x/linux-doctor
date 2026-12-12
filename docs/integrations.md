@@ -20,7 +20,7 @@ see the [README](../README.md).
   another check
 
 ```bash
-linux-doctor --json | jq '.findings[] | select(.severity == "high") | {code, title, fix}'
+linvisor --json | jq '.findings[] | select(.severity == "high") | {code, title, fix}'
 ```
 
 If the shape ever changes incompatibly, `schemaVersion` is bumped — code that
@@ -29,8 +29,8 @@ checks it never breaks silently.
 ## Support bundle (`--support`)
 
 ```bash
-linux-doctor --support
-# → writes linux-doctor-support-<timestamp>.json
+linvisor --support
+# → writes linvisor-support-<timestamp>.json
 ```
 
 Produces a single, shareable file for bug reports: system facts
@@ -49,11 +49,11 @@ recognizable shape can still survive, so read the file before sharing it.
 ## AI summary (optional)
 
 ```bash
-LLM_API_KEY=sk-... linux-doctor --ai
+LLM_API_KEY=sk-... linvisor --ai
 ```
 
 Works with any OpenAI-compatible endpoint (`LLM_BASE_URL`, `LLM_MODEL`). If
-the AI is unreachable, Linux Doctor silently falls back to the plain report —
+the AI is unreachable, LinVisor silently falls back to the plain report —
 the AI is a bonus, never a dependency. `LLM_BASE_URL` goes through the same
 egress guard as `--push`: a non-loopback endpoint must be `https://` (the
 Bearer key never travels in cleartext), and a private/LAN LLM needs
@@ -68,11 +68,11 @@ degrades (a high-severity finding, or a new medium/high since the last run).
 
 ```bash
 # Phone push via ntfy (create the topic by simply using it):
-linux-doctor --alert https://ntfy.sh/my-server-topic
+linvisor --alert https://ntfy.sh/my-server-topic
 
 # Same, on a schedule — the timer only speaks when something NEW breaks:
-linux-doctor --install-timer   # runs daily with --notify attached
-# or: linux-doctor --daemon --interval 3600 --alert https://ntfy.sh/my-server-topic
+linvisor --install-timer   # runs daily with --notify attached
+# or: linvisor --daemon --interval 3600 --alert https://ntfy.sh/my-server-topic
 ```
 
 > **Privacy:** the alert body carries the machine's `hostname` and
@@ -88,7 +88,7 @@ not an accident. A self-hosted server on your network is legitimate — opt in
 explicitly:
 
 ```bash
-linux-doctor --push https://192.168.1.20:8443/reports --allow-private-endpoint
+linvisor --push https://192.168.1.20:8443/reports --allow-private-endpoint
 ```
 
 All four egress paths (`--push`, `--alert`, `--heartbeat`, `--ai`) also
@@ -106,13 +106,13 @@ itself breaks, the pings stop and the external service raises through its
 own notification path — the monitor that watches the watchers:
 
 ```bash
-linux-doctor --heartbeat https://hc-ping.com/your-uuid
+linvisor --heartbeat https://hc-ping.com/your-uuid
 ```
 
 ## Fleet reporting (enterprise)
 
 ```bash
-linux-doctor --push https://your-server/reports
+linvisor --push https://your-server/reports
 ```
 
 Sends the report as JSON to a central endpoint, so a company can collect
@@ -125,11 +125,11 @@ recomputing it. Optional auth via `FLEET_API_KEY` (sent as a `Bearer` token).
 Pairs well with cron:
 
 ```bash
-0 9 * * * linux-doctor --push https://your-server/reports
+0 9 * * * linvisor --push https://your-server/reports
 ```
 
 The client is free and open-source. The hosted fleet dashboard — one place to
 see every machine's issues, with alerting — is the paid enterprise service.
 The open-source [COMMERCIAL-LICENSE.md](../COMMERCIAL-LICENSE.md) explains
-the licensing options for companies that want to embed Linux Doctor in their
+the licensing options for companies that want to embed LinVisor in their
 own products.

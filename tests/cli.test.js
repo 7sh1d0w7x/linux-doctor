@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { applicableChecks } from "../src/cli.js";
 import { checks as CHECKS } from "../src/checks/index.js";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,7 +14,7 @@ const bin = join(root, "bin", "doctor.js");
 
 // The CLI records a run in history by default, and every spawned child inherits
 // this process's environment. Without a throwaway path the suite writes into the
-// developer's real ~/.local/share/linux-doctor/history.json and churns the
+// developer's real ~/.local/share/linvisor/history.json and churns the
 // new/fixed story. Tests that want their own file still pass LINUX_DOCTOR_HISTORY.
 process.env.LINUX_DOCTOR_HISTORY = join(tmpdir(), `ld-cli-test-history-${process.pid}.json`);
 
@@ -395,7 +395,7 @@ test("--json output is the v1 schema with per-finding check ids and codes", () =
   assert.ok(res.status === 0 || res.status === 1, `exit ${res.status}`);
   const data = JSON.parse(res.stdout);
   assert.equal(data.schemaVersion, 1);
-  assert.equal(data.tool, "linux-doctor");
+  assert.equal(data.tool, "linvisor");
   assert.equal(typeof data.version, "string");
   assert.equal(typeof data.durationMs, "number");
   assert.ok(Array.isArray(data.findings));
@@ -411,7 +411,7 @@ test("--html writes a standalone HTML file that contains the report data", () =>
     assert.ok(res.status === 0 || res.status === 1, `exit ${res.status}`);
     const html = readFileSync(htmlPath, "utf8");
     assert.ok(html.includes("__DATA__"), "HTML contains embedded data");
-    assert.ok(html.includes("linux-doctor"), "HTML contains the dashboard");
+    assert.ok(html.includes("linvisor"), "HTML contains the dashboard");
     assert.ok(!html.includes("window.fetch ="), "no window.fetch monkey-patching");
     // Extract the JSON data and validate it
     const match = html.match(/window\.__DATA__ = ({.*?});/s);

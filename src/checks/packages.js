@@ -3,6 +3,7 @@ import { lines, run as realRun, TIMEOUT_MS } from "../utils.js";
 import { readCache, writeCache } from "../cache.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { envValue } from "../env.js";
 
 /**
  * A full depsolve of every installed package — `dnf check` here takes ~15 s of
@@ -12,7 +13,7 @@ import { finding } from "../findings.js";
  *
  * The answer only changes when a package transaction leaves the database
  * inconsistent, so a CLEAN result is cached for 10 minutes (override
- * LINUX_DOCTOR_PACKAGES_TTL_MS; 0 disables). Bad news is never cached: a
+ * LINVISOR_PACKAGES_TTL_MS; 0 disables). Bad news is never cached: a
  * broken or locked database is re-probed on every run, so a fix shows up on
  * the next click instead of trailing a stale high for the length of the TTL.
  * Same contract as the `updates` check's metadata cache — a bonus, never a
@@ -21,7 +22,7 @@ import { finding } from "../findings.js";
 const PACKAGES_CACHE_MS = 10 * 60 * 1000;
 
 function packagesCacheTtl() {
-  const ttl = Number(process.env.LINUX_DOCTOR_PACKAGES_TTL_MS || PACKAGES_CACHE_MS);
+  const ttl = Number(envValue("PACKAGES_TTL_MS") || PACKAGES_CACHE_MS);
   return Number.isFinite(ttl) && ttl > 0 ? ttl : 0;
 }
 
@@ -124,9 +125,9 @@ export const packages = defineCheck({
       const lockRes = await ctx.run(
         // Holders in our own process group are skipped: `apt-get check` below
         // takes the same frontend lock, and the `updates` and `orphans` checks
-        // take it too, so a plain `fuser` reported linux-doctor as "another
+        // take it too, so a plain `fuser` reported linvisor as "another
         // process". Run as root on a healthy machine that produced a medium
-        // "locked by another process" naming linux-doctor itself (#24). The
+        // "locked by another process" naming linvisor itself (#24). The
         // probe reports groups and `foreignLockHolders` decides, so the rule
         // is unit-testable instead of living in the shell's comparison.
         "printf 'self %s\\n' \"$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')\"; " +

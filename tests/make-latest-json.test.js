@@ -20,13 +20,13 @@ test("make-latest-json: finds the signed AppImage in the nested bundle layout", 
   try {
     const appimage = join(dir, "appimage");
     mkdirSync(appimage);
-    writeFileSync(join(appimage, "Linux Doctor_0.6.0_amd64.AppImage"), "appimage");
-    writeFileSync(join(appimage, "Linux Doctor_0.6.0_amd64.AppImage.sig"), "SIGCONTENT\n");
-    execFileSync("node", [SCRIPT, dir, "0.6.0", "v0.6.0", "7sh1d0w7x/linux-doctor"], { stdio: "pipe" });
+    writeFileSync(join(appimage, "LinVisor_0.6.0_amd64.AppImage"), "appimage");
+    writeFileSync(join(appimage, "LinVisor_0.6.0_amd64.AppImage.sig"), "SIGCONTENT\n");
+    execFileSync("node", [SCRIPT, dir, "0.6.0", "v0.6.0", "7sh1d0w7x/linvisor"], { stdio: "pipe" });
     const m = JSON.parse(readFileSync(join(dir, "latest.json"), "utf8"));
     assert.equal(m.version, "0.6.0");
     assert.equal(m.platforms["linux-x86_64"].signature, "SIGCONTENT");
-    assert.match(m.platforms["linux-x86_64"].url, /\/v0\.6\.0\/Linux\.Doctor_0\.6\.0_amd64\.AppImage$/);
+    assert.match(m.platforms["linux-x86_64"].url, /\/v0\.6\.0\/LinVisor_0\.6\.0_amd64\.AppImage$/);
     assert.match(m.pub_date, /^\d{4}-\d{2}-\d{2}T/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -54,8 +54,8 @@ test("make-latest-json: the updater notes come from the CHANGELOG for that versi
   try {
     const appimage = join(dir, "appimage");
     mkdirSync(appimage);
-    writeFileSync(join(appimage, "Linux Doctor_0.7.0_amd64.AppImage"), "appimage");
-    writeFileSync(join(appimage, "Linux Doctor_0.7.0_amd64.AppImage.sig"), "SIG\n");
+    writeFileSync(join(appimage, "LinVisor_0.7.0_amd64.AppImage"), "appimage");
+    writeFileSync(join(appimage, "LinVisor_0.7.0_amd64.AppImage.sig"), "SIG\n");
     const changelog = join(dir, "CHANGELOG.md");
     writeFileSync(changelog, [
       "# Changelog",
@@ -93,8 +93,8 @@ test("make-latest-json: an explicit RELEASE_NOTES still wins", () => {
   try {
     const appimage = join(dir, "appimage");
     mkdirSync(appimage);
-    writeFileSync(join(appimage, "Linux Doctor_0.7.0_amd64.AppImage"), "appimage");
-    writeFileSync(join(appimage, "Linux Doctor_0.7.0_amd64.AppImage.sig"), "SIG\n");
+    writeFileSync(join(appimage, "LinVisor_0.7.0_amd64.AppImage"), "appimage");
+    writeFileSync(join(appimage, "LinVisor_0.7.0_amd64.AppImage.sig"), "SIG\n");
     execFileSync("node", [SCRIPT, dir, "0.7.0", "v0.7.0", "o/r"], {
       stdio: "pipe",
       env: { ...process.env, RELEASE_NOTES: "typed by hand", LINUX_DOCTOR_CHANGELOG: "/nonexistent" },

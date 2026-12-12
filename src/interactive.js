@@ -70,7 +70,7 @@ export function copyToClipboard(text, cb = () => {}) {
 
 /** Render one list frame. */
 function renderList(items, sel, subtitle = "") {
-  const out = [CLEAR, `${A.bold}🩺 Linux Doctor${A.reset} — ${items.length} finding(s). ${A.dim}${subtitle}${A.reset}`, ""];
+  const out = [CLEAR, `${A.bold}🩺 LinVisor${A.reset} — ${items.length} finding(s). ${A.dim}${subtitle}${A.reset}`, ""];
   items.forEach((f, i) => {
     const cur = i === sel;
     const color = SEV_COLOR[f.severity] || "";

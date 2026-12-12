@@ -4,6 +4,7 @@ import { readCache, writeCache } from "../cache.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
 import { svcCmd } from "../distro.js";
+import { envValue } from "../env.js";
 
 const FIRMWARE_CACHE_MS = 30 * 60 * 1000;
 
@@ -20,7 +21,7 @@ export const firmware = defineCheck({
   title: "Firmware updates (fwupd)",
   category: "updates",
   async run(ctx) {
-    const ttlMs = Number(process.env.LINUX_DOCTOR_UPDATES_TTL_MS || FIRMWARE_CACHE_MS);
+    const ttlMs = Number(envValue("UPDATES_TTL_MS") || FIRMWARE_CACHE_MS);
     const isTest = process.argv.includes("--test") || process.env.NODE_ENV === "test" || !!process.env.VITEST || !!process.env.NODE_TEST_CONTEXT;
     const useCache = Number.isFinite(ttlMs) && ttlMs > 0 && !isTest;
     if (useCache) {

@@ -30,16 +30,16 @@ test("web.js' dashboard page exists on disk", () => {
 });
 
 test("the desktop binary does not shadow the CLI in /usr/bin", () => {
-  // The CLI installs /usr/bin/linux-doctor (npm, AUR, OBS). The deb/rpm used to
+  // The CLI installs /usr/bin/linvisor (npm, AUR, OBS). The deb/rpm used to
   // install the GUI under the same name, so installing both overwrote one with
   // the other (issue #39). The GUI binary must be distinct.
   const conf = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8"));
   assert.ok(conf.mainBinaryName, "the GUI must pin a distinct mainBinaryName");
-  assert.notEqual(conf.mainBinaryName, "linux-doctor", "the GUI binary must not be named 'linux-doctor'");
+  assert.notEqual(conf.mainBinaryName, "linvisor", "the GUI binary must not be named 'linvisor'");
 });
 
 test("the desktop template's StartupWMClass tracks the binary name", () => {
-  // It was hardcoded to linux-doctor; the GUI binary is linux-doctor-app now, so
+  // It was hardcoded to linvisor; the GUI binary is linvisor-app now, so
   // the window would not be matched to its launcher (a duplicate dock icon).
   const tpl = readFileSync(join(root, "packaging", "desktop-template.desktop"), "utf8");
   assert.match(tpl, /^StartupWMClass=\{\{exec\}\}$/m, "StartupWMClass must follow {{exec}}");
@@ -47,8 +47,8 @@ test("the desktop template's StartupWMClass tracks the binary name", () => {
 
 test("no .desktop uses an unregistered category", () => {
   // desktop-file-validate errors on "Diagnostics", which is not a freedesktop
-  // category; it was shipped in packaging/linux-doctor.desktop.
-  for (const name of ["desktop-template.desktop", "linux-doctor.desktop", "com.zshadow7x.linuxdoctor.desktop"]) {
+  // category; it was shipped in packaging/linvisor.desktop.
+  for (const name of ["desktop-template.desktop", "linvisor.desktop", "com.zshadow7x.linvisor.desktop"]) {
     const s = readFileSync(join(root, "packaging", name), "utf8");
     const m = s.match(/^Categories=(.*)$/m);
     if (!m) continue;
@@ -61,7 +61,7 @@ test("no .desktop lists two main categories", () => {
   // appear twice in the menu (a desktop-file-validate hint). Monitor is an
   // additional category under System, so System;Monitor; is the correct pair.
   const MAIN = new Set(["AudioVideo", "Development", "Education", "Game", "Graphics", "Network", "Office", "Science", "Settings", "System", "Utility"]);
-  for (const name of ["desktop-template.desktop", "linux-doctor.desktop", "com.zshadow7x.linuxdoctor.desktop"]) {
+  for (const name of ["desktop-template.desktop", "linvisor.desktop", "com.zshadow7x.linvisor.desktop"]) {
     const s = readFileSync(join(root, "packaging", name), "utf8");
     const m = s.match(/^Categories=(.*)$/m);
     if (!m) continue;

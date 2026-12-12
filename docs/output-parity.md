@@ -1,6 +1,6 @@
 # Output parity checklist
 
-One message, four channels: the terminal report (`linux-doctor`), `--plain`,
+One message, four channels: the terminal report (`linvisor`), `--plain`,
 `--json` (and therefore the dashboard + static HTML export, which consume the
 same payload). Every user-visible state must render coherently in all of
 them, with the same vocabulary and the same numbers.
@@ -41,7 +41,7 @@ intentional output change.
 
 ## Schema versioning policy
 
-`linux-doctor --schema` documents the `--json` payload (schemaVersion 1).
+`linvisor --schema` documents the `--json` payload (schemaVersion 1).
 The contract closes both ways, enforced by `tests/output-drift.test.js`
 which runs the real binary and compares emitted keys against
 `src/schema.js`:

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Config file (~/.config/linux-doctor/config.json, override with
- * LINUX_DOCTOR_CONFIG). Shared by the ignore list and the threshold tuning;
+ * Config file (~/.config/linvisor/config.json, override with
+ * LINVISOR_CONFIG). Shared by the ignore list and the threshold tuning;
  * loading is centralized here so no other module parses the file itself.
  * Config is a bonus, never a dependency: if the file cannot be read, the
  * defaults apply.
  */
 import { readFileSync } from "node:fs";
 
-import { configFile } from "./paths.js";
+import { configFile, legacyConfigFile } from "./paths.js";
+import { envValue } from "./env.js";
 
 export { configFile };
 
@@ -16,11 +17,23 @@ let warnedCorrupt = false;
 
 /** Load the config file. Never throws; returns {} when missing or corrupt. */
 export function loadConfig(file = configFile()) {
+  let target = file;
   let raw;
   try {
-    raw = readFileSync(file, "utf8");
+    raw = readFileSync(target, "utf8");
   } catch {
-    return {}; // missing config — defaults apply, silently
+    // First run after the rename: read the old file so ignores, thresholds and
+    // the license key survive until the next write migrates them. An explicit
+    // test/tool path must not silently fall back to the user's real config.
+    if (target !== configFile()) return {};
+    const legacy = legacyConfigFile();
+    if (!legacy || legacy === target) return {};
+    target = legacy;
+    try {
+      raw = readFileSync(target, "utf8");
+    } catch {
+      return {};
+    }
   }
   try {
     const parsed = JSON.parse(raw);
@@ -30,7 +43,7 @@ export function loadConfig(file = configFile()) {
     // user's ignore list, thresholds and license key with it. Say so once.
     if (!warnedCorrupt) {
       warnedCorrupt = true;
-      console.error(`linux-doctor: ignoring corrupt config file (${file}) — fix or delete it`);
+      console.error(`linvisor: ignoring corrupt config file (${target}) — fix or delete it`);
     }
     return {};
   }
@@ -43,5 +56,5 @@ export function loadConfig(file = configFile()) {
  */
 export function configuredKey() {
   const cfg = loadConfig();
-  return process.env.LINUX_DOCTOR_LICENSE || cfg.licenseKey || null;
+  return envValue("LICENSE") || cfg.licenseKey || null;
 }

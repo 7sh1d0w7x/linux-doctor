@@ -43,7 +43,7 @@ test("dry run is labelled as such", () => {
 
 test("the CLI without --yes prints the dry-run banner", () => {
   // One check, read-only, so this stays fast and touches nothing.
-  const r = spawnSync(process.execPath, ["bin/doctor.js", "--fix", "--check", "disk"], {
+  const r = spawnSync(process.execPath, ["bin/linvisor.js", "--fix", "--check", "disk"], {
     cwd: ROOT,
     encoding: "utf8",
     timeout: 60000,

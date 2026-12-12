@@ -25,7 +25,7 @@ test("scrub: redacts IPv4 and IPv6 literals", () => {
 });
 
 test("scrub: redacts home-directory usernames but keeps path context", () => {
-  assert.equal(scrub("config at /home/alice/.config/linux-doctor/config.json"), "config at /home/<user-redacted>/.config/linux-doctor/config.json");
+  assert.equal(scrub("config at /home/alice/.config/linvisor/config.json"), "config at /home/<user-redacted>/.config/linvisor/config.json");
   assert.equal(scrub("/Users/bob/Library/Logs/app.log"), "/Users/<user-redacted>/Library/Logs/app.log");
   // /home itself (no user segment) is untouched; /run/user/<uid> is redacted.
   assert.equal(scrub("/home is a mountpoint"), "/home is a mountpoint");
@@ -39,7 +39,7 @@ test("buildSupportBundle: privacy-safe system subset and metadata", () => {
     score: 80,
   });
   assert.equal(b.kind, "support-bundle");
-  assert.equal(b.tool, "linux-doctor");
+  assert.equal(b.tool, "linvisor");
   assert.equal(b.score, 80);
   assert.deepEqual(Object.keys(b.system).sort(), ["atomicVariant", "cores", "distro", "family", "imageBased", "immutable", "kernel", "uptime"]);
   assert.equal(b.system.osRelease, undefined, "raw os-release must never be included");
@@ -101,7 +101,7 @@ test("writeSupportBundle: returns null when it cannot write", () => {
 
 test("defaultBundlePath: timestamped name in the given dir", () => {
   const p = defaultBundlePath("/tmp/x");
-  assert.ok(p.startsWith("/tmp/x/linux-doctor-support-"));
+  assert.ok(p.startsWith("/tmp/x/linvisor-support-"));
   assert.ok(p.endsWith(".json"));
 });
 

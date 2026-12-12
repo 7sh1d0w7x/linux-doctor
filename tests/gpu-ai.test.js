@@ -78,12 +78,12 @@ test("gpu-usage: no detectable GPU stays silent", async () => {
 // ----------------------------------------------------------- --ai-local -----------------------------------------------------------
 
 test("--ai-local is a recognized boolean flag and sets aiLocal", () => {
-  const out = parseArgs(["node", "linux-doctor", "--ai-local"]);
+  const out = parseArgs(["node", "linvisor", "--ai-local"]);
   assert.equal(out.aiLocal, true);
 });
 
 test("--ai-local does not require a value (unlike --push)", () => {
-  const out = parseArgs(["node", "linux-doctor", "--ai-local", "--check", "memory"]);
+  const out = parseArgs(["node", "linvisor", "--ai-local", "--check", "memory"]);
   assert.equal(out.aiLocal, true);
   assert.deepEqual(out.checkIds, ["memory"]);
 });

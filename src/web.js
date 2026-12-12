@@ -165,7 +165,7 @@ export async function startWeb({ collect, history = () => [], checkList = async 
     }
     // Read-only schedule state for the dashboard's "Daily check" strip:
     // whether the user timer is installed/enabled/active. No actions here —
-    // installing stays a CLI decision (linux-doctor --install-timer).
+    // installing stays a CLI decision (linvisor --install-timer).
     if (url.pathname === "/api/schedule" && req.method === "GET") {
       try {
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -276,7 +276,7 @@ export async function startWeb({ collect, history = () => [], checkList = async 
       /* browser may not exist; the printed URL is enough */
     }
   }
-  if (!quiet) console.log(`🩺 Linux Doctor dashboard: ${url}  (Ctrl+C to stop)`);
+  if (!quiet) console.log(`🩺 LinVisor dashboard: ${url}  (Ctrl+C to stop)`);
   return server;
 }
 

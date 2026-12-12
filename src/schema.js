@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * JSON Schema (draft-07) for `linux-doctor --json` output, schemaVersion 1.
- * `linux-doctor --schema` prints this document, so fleet servers, monitoring
+ * JSON Schema (draft-07) for `linvisor --json` output, schemaVersion 1.
+ * `linvisor --schema` prints this document, so fleet servers, monitoring
  * integrations, and CI pipelines can validate reports before consuming them.
  *
  * Versioning policy: ADDITIVE changes — new optional properties, never a
@@ -11,16 +11,18 @@
  * tests/output-drift.test.js). Incompatible shape changes bump the version
  * and update this document in the same change.
  */
+import { PRODUCT_NAME, SLUG } from "./brand.js";
+
 export const reportSchema = {
   $schema: "http://json-schema.org/draft-07/schema#",
-  title: "linux-doctor report",
-  description: "Output of `linux-doctor --json` (schemaVersion 1).",
+  title: `${PRODUCT_NAME} report`,
+  description: `Output of \`${SLUG} --json\` (schemaVersion 1).`,
   type: "object",
   required: ["schemaVersion", "tool", "version", "generatedAt", "findings"],
   properties: {
     schemaVersion: { const: 1 },
-    tool: { const: "linux-doctor" },
-    version: { type: "string", description: "linux-doctor package version" },
+    tool: { const: SLUG },
+    version: { type: "string", description: "linvisor package version" },
     generatedAt: { type: "string", format: "date-time" },
     durationMs: { type: "number", minimum: 0 },
     durations: {
@@ -84,7 +86,7 @@ export const reportSchema = {
     },
     historyDisabled: {
       type: "boolean",
-      description: "true when --no-history / LINUX_DOCTOR_NO_HISTORY suppressed history read+write this run",
+      description: "true when --no-history / LINVISOR_NO_HISTORY suppressed history read+write this run",
     },
     changeMessage: {
       type: ["string", "null"],

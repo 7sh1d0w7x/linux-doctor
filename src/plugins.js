@@ -6,8 +6,8 @@
  * named) an object shaped like a built-in check: { id, title, category?,
  * appliesTo?, async run(ctx) }.
  *
- * The directory is `~/.config/linux-doctor/checks/` (override with
- * LINUX_DOCTOR_PLUGINS). A broken plugin is reported to stderr and skipped —
+ * The directory is `~/.config/linvisor/checks/` (override with
+ * LINVISOR_PLUGINS). A broken plugin is reported to stderr and skipped —
  * it must never take down a run.
  *
  * `loadPluginEntries` keeps the source file next to each check so `--plugins`
@@ -64,7 +64,7 @@ export async function loadPluginEntries(dir = pluginDir()) {
           kind: "invalid",
           name,
           file,
-          warning: `linux-doctor: plugin ${name} does not export { id, run } — skipping`,
+          warning: `linvisor: plugin ${name} does not export { id, run } — skipping`,
         });
       }
     } catch (err) {
@@ -72,7 +72,7 @@ export async function loadPluginEntries(dir = pluginDir()) {
         kind: "error",
         name,
         file,
-        warning: `linux-doctor: could not load plugin ${name}: ${err.message}`,
+        warning: `linvisor: could not load plugin ${name}: ${err.message}`,
       });
     }
   }

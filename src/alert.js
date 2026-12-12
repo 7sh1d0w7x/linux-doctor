@@ -24,7 +24,7 @@ export function shouldAlert(report) {
  *  titles are scrubbed, because webhooks are often public (ntfy.sh). */
 export function buildAlert(report) {
   return {
-    event: "linux-doctor-alert",
+    event: "linvisor-alert",
     hostname: os.hostname(),
     machineId: machineId(),
     score: report.score,

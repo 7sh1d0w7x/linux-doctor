@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * File-safety contracts for the state files Linux Doctor owns (audit M3/M8).
+ * File-safety contracts for the state files LinVisor owns (audit M3/M8).
  * atomicWrite must: create 0600 files in 0700 dirs, replace atomically, never
  * follow a planted symlink, and leave no temp siblings behind.
  */
@@ -65,7 +65,7 @@ test("atomicWrite: a procfs path fails fast instead of hanging", () => {
   // EACCES, so a bad XDG_CACHE_HOME under /proc hung the whole scan. The guard
   // must return false immediately, like any other unwritable directory.
   const started = Date.now();
-  assert.equal(atomicWrite("/proc/linux-doctor-test/x.json", "{}\n"), false);
-  assert.equal(atomicWrite("/sys/linux-doctor-test/x.json", "{}\n"), false);
+  assert.equal(atomicWrite("/proc/linvisor-test/x.json", "{}\n"), false);
+  assert.equal(atomicWrite("/sys/linvisor-test/x.json", "{}\n"), false);
   assert.ok(Date.now() - started < 1000, "must not hang");
 });

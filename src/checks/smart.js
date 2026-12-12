@@ -85,7 +85,7 @@ export const smart = defineCheck({
         code: "smart/needs-root",
         title: "SMART disk health not checked (needs root)",
         detail:
-          "smartctl is installed, but reading SMART status requires root. Re-run with `sudo linux-doctor` to enable disk health checks.",
+          "smartctl is installed, but reading SMART status requires root. Re-run with `sudo linvisor` to enable disk health checks.",
         evidence: "smartctl: could not read device status without root",
         fix: null,
         confidence: "high",

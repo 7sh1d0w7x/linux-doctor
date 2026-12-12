@@ -38,13 +38,13 @@ function scheduleHtml(s, notify) {
       "Browser alerts " + (notify === "on" ? "on" : "off") + "</span></span>";
   if (!s.installed) {
     return dot(false) + "<span><b>Daily check off</b> — install the timer and the machine notifies you only when something new breaks.</span>" +
-      '<button class="toolbtn" data-copy="linux-doctor --install-timer">Copy setup command</button>' + notifyBit;
+      '<button class="toolbtn" data-copy="linvisor --install-timer">Copy setup command</button>' + notifyBit;
   }
   if (s.active) {
     return dot(true) + "<span><b>Daily check on</b> — runs after boot, then daily · notifies only on new findings.</span>" + notifyBit;
   }
-  return dot(false) + "<span><b>Daily check needs attention</b> — timer units exist but the timer isn't active. Re-run <span class=\"mono\">linux-doctor --install-timer</span>.</span>" +
-    '<button class="toolbtn" data-copy="linux-doctor --install-timer">Copy setup command</button>' + notifyBit;
+  return dot(false) + "<span><b>Daily check needs attention</b> — timer units exist but the timer isn't active. Re-run <span class=\"mono\">linvisor --install-timer</span>.</span>" +
+    '<button class="toolbtn" data-copy="linvisor --install-timer">Copy setup command</button>' + notifyBit;
 }
 
 /* The shared notices row is visible when at least one notice is. Both
@@ -133,13 +133,13 @@ function scheduleViewHtml(s, notify, generatedAt) {
       (on ? "runs" : needs ? "once active, it runs" : "installing makes it run") + " shortly after boot, then every 24h \u00b7 Persistent \u2014 catches up runs missed while the machine was off" +
       notifyBit + "</div>";
   const setup = on ? "" :
-    '<section class="vsec sched-setup"><div class="vsec-head">Set it up</div>' + recipeHtml("linux-doctor --install-timer", true) + "</section>";
+    '<section class="vsec sched-setup"><div class="vsec-head">Set it up</div>' + recipeHtml("linvisor --install-timer", true) + "</section>";
   const manage = '<section class="vsec"><div class="vsec-head">Manage</div>' +
-    recipeHtml("linux-doctor --install-timer") +
-    recipeHtml("linux-doctor --uninstall-timer") + "</section>";
+    recipeHtml("linvisor --install-timer") +
+    recipeHtml("linvisor --uninstall-timer") + "</section>";
   const pro = '<section class="vsec"><div class="vsec-head">Remote delivery <span class="vsec-sub">[Pro]</span></div>' +
-    recipeHtml("linux-doctor --alert https://ntfy.sh/your-topic") +
-    recipeHtml("linux-doctor --heartbeat https://hc-ping.com/your-uuid") + "</section>";
+    recipeHtml("linvisor --alert https://ntfy.sh/your-topic") +
+    recipeHtml("linvisor --heartbeat https://hc-ping.com/your-uuid") + "</section>";
   return '<section class="vsec"><div class="vsec-head">Scheduled checks</div>' + instr + "</section>" +
     setup + '<div class="sched-cmds">' + manage + pro + "</div>";
 }

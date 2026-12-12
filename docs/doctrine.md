@@ -1,4 +1,4 @@
-# Doctrine — what Linux Doctor will not do
+# Doctrine — what LinVisor will not do
 
 Most of this file is about refusals, because they are what makes a verdict worth
 trusting. Each claim is enforced by something in the repository, named next to
@@ -49,7 +49,7 @@ finding. A wrong finding is worse than no finding, because people act on it.
 - **Clean images stay silent.** CI runs the engine inside Fedora, Debian, Alpine
   and Arch containers and fails when a high or medium finding appears that the
   baseline does not justify (`scripts/baseline-gate.mjs`).
-- **Real machines get recorded.** Fixtures captured with `LINUX_DOCTOR_RECORD`
+- **Real machines get recorded.** Fixtures captured with `LINVISOR_RECORD`
   replay through the real pipeline, and every high/medium finding on that machine
   needs a written reason (`tests/fixtures.test.js`).
 - **Every surface gives the same answer.** CLI, dashboard and desktop app render

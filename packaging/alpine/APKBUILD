@@ -1,5 +1,5 @@
 # Maintainer: 7sh1d0w7x <zshadow7x@users.noreply.github.com>
-# Alpine package for linux-doctor.
+# Alpine package for linvisor.
 #
 # Source: the npm tarball attached to the GitHub release. It extracts to a
 # `package/` directory, hence builddir below. The tarball is the same artifact
@@ -7,18 +7,18 @@
 #
 # The hash cannot be computed before the tag exists, so a version bump needs a
 # second commit with the new sha512 (compute it with: curl -sLO <source> &&
-# sha512sum linux-doctor-<ver>.tgz). Alpine does not accept SKIP here.
-pkgname=linux-doctor
+# sha512sum linvisor-<ver>.tgz). Alpine does not accept SKIP here.
+pkgname=linvisor
 pkgver=0.9.2
 pkgrel=0
 pkgdesc="Read-only health checks for your Linux system"
-url="https://github.com/7sh1d0w7x/linux-doctor"
+url="https://github.com/7sh1d0w7x/linvisor"
 arch="noarch"
 license="GPL-3.0-or-later"
 depends="nodejs"
 makedepends=""
-source="$pkgname-$pkgver.tgz::https://github.com/7sh1d0w7x/linux-doctor/releases/download/v$pkgver/$pkgname-$pkgver.tgz"
-sha512sums="74068b940594db59ee8b6042a2615f3d63228df28b35d429ddf4c26fe2c7e490eafeb338d4215ce181f17ebdf1a004340d1059d18ad5fccfa31174fecce6dcbf  linux-doctor-0.9.2.tgz"
+source="$pkgname-$pkgver.tgz::https://github.com/7sh1d0w7x/linvisor/releases/download/v$pkgver/$pkgname-$pkgver.tgz"
+sha512sums="74068b940594db59ee8b6042a2615f3d63228df28b35d429ddf4c26fe2c7e490eafeb338d4215ce181f17ebdf1a004340d1059d18ad5fccfa31174fecce6dcbf  linvisor-0.9.2.tgz"
 builddir="$srcdir/package"
 options="!check"  # the suite needs npm dev dependencies; CI already runs it on Alpine
 
@@ -28,10 +28,10 @@ build() {
 }
 
 package() {
-	install -d "$pkgdir/usr/lib/linux-doctor" "$pkgdir/usr/bin"
+	install -d "$pkgdir/usr/lib/linvisor" "$pkgdir/usr/bin"
 	cp -r "$builddir/bin" "$builddir/src" "$builddir/package.json" \
-		"$builddir/README.md" "$builddir/LICENSE" "$pkgdir/usr/lib/linux-doctor/"
+		"$builddir/README.md" "$builddir/LICENSE" "$pkgdir/usr/lib/linvisor/"
 	install -Dm644 "$builddir/src-gui/index.html" \
-		"$pkgdir/usr/lib/linux-doctor/src-gui/index.html"
-	ln -s /usr/lib/linux-doctor/bin/doctor.js "$pkgdir/usr/bin/linux-doctor"
+		"$pkgdir/usr/lib/linvisor/src-gui/index.html"
+	ln -s /usr/lib/linvisor/bin/linvisor.js "$pkgdir/usr/bin/linvisor"
 }

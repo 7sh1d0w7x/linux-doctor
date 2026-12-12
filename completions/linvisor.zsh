@@ -1,15 +1,15 @@
-#compdef linux-doctor
+#compdef linvisor
 
-_linux_doctor_check_ids() {
+_linvisor_check_ids() {
   local -a ids
-  ids=(${(f)"$(linux-doctor --list 2>/dev/null | grep -oP '^\s+\K[a-z][a-z0-9-]+(?=\s+—)' 2>/dev/null)"})
+  ids=(${(f)"$(linvisor --list 2>/dev/null | grep -oP '^\s+\K[a-z][a-z0-9-]+(?=\s+—)' 2>/dev/null)"})
   _describe 'check id' ids
 }
 
-_linux_doctor() {
+_linvisor() {
   _arguments \
-    '--check=[run specific check(s), comma-separated]:check id:_linux_doctor_check_ids' \
-    '--exclude-check=[skip specific check(s), comma-separated]:check id:_linux_doctor_check_ids' \
+    '--check=[run specific check(s), comma-separated]:check id:_linvisor_check_ids' \
+    '--exclude-check=[skip specific check(s), comma-separated]:check id:_linvisor_check_ids' \
     '--digest[summarize the stored runs: trend, recurring findings]' \
     '--list[list available checks]' \
     '--plugins[list loaded user plugins and their files]' \
@@ -61,6 +61,6 @@ _linux_doctor() {
     '*:: :->args'
 }
 
-if [[ "$funcstack[1]" == "_linux_doctor" ]]; then
-  _linux_doctor "$@"
+if [[ "$funcstack[1]" == "_linvisor" ]]; then
+  _linvisor "$@"
 fi

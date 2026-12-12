@@ -27,7 +27,7 @@ test("renderPlain: tab-separated rows, # metadata, no emoji or colors", () => {
     newCount: 1,
   });
 
-  assert.match(out, /^# linux-doctor$/m);
+  assert.match(out, /^# linvisor$/m);
   assert.match(out, /^# system: Bazzite 44 · kernel 6\.1\.0 · 4 core\(s\) · up 1h$/m);
   assert.match(out, /^# score: 85\/100$/m);
   assert.match(out, /^# new: 1$/m);
@@ -83,7 +83,7 @@ test("renderJson: v1 schema with tool/version and caller metadata", () => {
     { generatedAt: "2026-08-18T00:00:00.000Z", score: 90, durationMs: 123 }
   ));
   assert.equal(out.schemaVersion, 1);
-  assert.equal(out.tool, "linux-doctor");
+  assert.equal(out.tool, "linvisor");
   assert.equal(typeof out.version, "string");
   assert.equal(out.generatedAt, "2026-08-18T00:00:00.000Z", "caller's generatedAt wins");
   assert.equal(out.durationMs, 123);

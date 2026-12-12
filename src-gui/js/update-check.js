@@ -51,7 +51,7 @@ function isNewerVersion(candidate, current) {
 
 async function fetchLatestRelease() {
   try {
-    const r = await fetch("https://api.github.com/repos/7sh1d0w7x/linux-doctor/releases/latest", {
+    const r = await fetch("https://api.github.com/repos/7sh1d0w7x/linvisor/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     });
     if (!r.ok) return null;

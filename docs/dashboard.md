@@ -6,7 +6,7 @@ The same report, visualized. For downloads and the CLI, see the
 ## Visual dashboard (`--web`)
 
 ```bash
-linux-doctor --web
+linvisor --web
 ```
 
 Opens a dashboard in your browser at `127.0.0.1:43901` (a stable, predictable
@@ -51,7 +51,7 @@ The **daily-check strip** answers whether the machine will check itself
 tomorrow: it reads the user timer state from `GET /api/schedule` (read-only —
 installing stays a CLI decision) and shows **on** (runs after boot, then
 daily, notifies only on new findings), **off** (with a one-click copy of
-`linux-doctor --install-timer`), or **needs attention** (units exist but the
+`linvisor --install-timer`), or **needs attention** (units exist but the
 timer isn't active), plus the browser-alerts state. It stays hidden for
 static `--html` exports.
 **High** findings are open by default; **Medium**, **Informational**,
@@ -99,7 +99,7 @@ the button is disabled.
 The same dashboard, as a native desktop window — launch it, and one click on
 **Re-run checks** gives you a fresh report. Built with Tauri v2: the window
 is a thin Rust shell that runs the exact same Node checks
-(`bin/doctor.js --json`), so there is **zero duplication** between the CLI
+(`bin/linvisor.js --json`), so there is **zero duplication** between the CLI
 and the GUI — the checks are the single source of truth.
 
 **Prerequisites:** Node.js ≥ 20 (the checks run through Node), Rust, and the
@@ -126,13 +126,13 @@ npm run gui:build
 ```
 
 The bundled app ships its own Node.js runtime (nothing to install on PATH).
-Set `LINUX_DOCTOR_ROOT` to point at a Linux Doctor checkout if the bundled
-resources are unavailable, or `LINUX_DOCTOR_NODE` to override the interpreter.
+Set `LINVISOR_ROOT` to point at a LinVisor checkout if the bundled
+resources are unavailable, or `LINVISOR_NODE` to override the interpreter.
 
 To put the app in your desktop menu, install the launcher (the deb/rpm
 bundles ship one automatically; this is for the AppImage or manual setups):
 
 ```bash
-install -Dm644 packaging/linux-doctor.desktop ~/.local/share/applications/
-install -Dm644 src-tauri/icons/128x128.png ~/.local/share/icons/hicolor/128x128/apps/linux-doctor.png
+install -Dm644 packaging/linvisor.desktop ~/.local/share/applications/
+install -Dm644 src-tauri/icons/128x128.png ~/.local/share/icons/hicolor/128x128/apps/linvisor.png
 ```

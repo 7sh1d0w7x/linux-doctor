@@ -3,6 +3,7 @@ import { lines, plural, TIMEOUT_MS } from "../utils.js";
 import { readCache, writeCache } from "../cache.js";
 import { defineCheck } from "./define.js";
 import { finding } from "../findings.js";
+import { envValue } from "../env.js";
 
 /**
  * Counts pending updates using the distro's package manager.
@@ -11,7 +12,7 @@ import { finding } from "../findings.js";
  * only picks the command for the profile it is given.
  *
  * Refreshing dnf metadata is the single slowest thing in a full run (~5s), so
- * the result is cached for 30 minutes (override LINUX_DOCTOR_UPDATES_TTL_MS;
+ * the result is cached for 30 minutes (override LINVISOR_UPDATES_TTL_MS;
  * 0 disables the cache). The TTL is read at call time so tests can control it.
  */
 const UPDATES_CACHE_MS = 30 * 60 * 1000;
@@ -24,7 +25,7 @@ export const updates = defineCheck({
     const findings = [];
     const { pkg, id: distroId, family } = ctx.dist;
 
-    const ttlMs = Number(process.env.LINUX_DOCTOR_UPDATES_TTL_MS || UPDATES_CACHE_MS);
+    const ttlMs = Number(envValue("UPDATES_TTL_MS") || UPDATES_CACHE_MS);
     const useCache = Number.isFinite(ttlMs) && ttlMs > 0;
     if (useCache) {
       const cached = readCache("updates", ttlMs);

@@ -12,7 +12,7 @@
  *              ever run with an explicit second opt-in (`--fix --yes`).
  *   "manual" — printed for the user to run themselves (reboot, firmware
  *              update, anything that can cut a remote session or needs a
- *              decision). Never executed by linux-doctor.
+ *              decision). Never executed by linvisor.
  *
  * Parameters (unit names) are parsed from the finding's own evidence/detail
  * text, validated against strict patterns, and shell-quoted with shq() before
@@ -305,7 +305,7 @@ export function planFixes(findings, { system } = {}) {
 /** Human-readable plan for --fix (dry-run) and the interactive fix view. */
 export function formatPlan(plan, { dryRun = true } = {}) {
   const out = [];
-  out.push(dryRun ? "# linux-doctor --fix (dry run — nothing was executed)" : "# linux-doctor --fix");
+  out.push(dryRun ? "# linvisor --fix (dry run — nothing was executed)" : "# linvisor --fix");
   out.push("# Commands come only from the built-in safe-fix catalog for these findings.");
   out.push("");
   let n = 0;
@@ -321,7 +321,7 @@ export function formatPlan(plan, { dryRun = true } = {}) {
     out.push("(Everything else already prints a copy-paste suggestion in the report.)");
   } else if (dryRun) {
     out.push("");
-    out.push("This was a dry run. Review the list above, then run `linux-doctor --fix --yes` to execute the [apply] commands ([manual] ones are never executed).");
+    out.push("This was a dry run. Review the list above, then run `linvisor --fix --yes` to execute the [apply] commands ([manual] ones are never executed).");
   }
   return out.join("\n");
 }

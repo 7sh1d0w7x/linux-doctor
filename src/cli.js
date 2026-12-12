@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { atomicWrite } from "./fsx.js";
 import { run, runPool, lines, withDeadline, setDebug } from "./utils.js";
+import { envValue } from "./env.js";
 import { normalizeFindings, invalidFindings } from "./findings.js";
 import { checks as CHECKS } from "./checks/index.js";
 import { systemInfo } from "./checks/system.js";
@@ -85,7 +86,7 @@ async function runSelfTest(checks) {
   await loadProModule();
   const [system, profile] = await Promise.all([systemInfo(), detectProfile()]);
   const out = [];
-  out.push("# linux-doctor --self-test");
+  out.push("# linvisor --self-test");
   out.push("");
   out.push(`Distro: ${system.distro} (family: ${system.family}${system.imageBased ? ", image-based: yes" : ""})`);
   out.push(`Profile: ${profile.kind}`);
@@ -123,8 +124,8 @@ async function runSelfTest(checks) {
  */
 export function starterConfig() {
   return JSON.stringify({
-    // Linux Doctor Pro license key (optional): read by the installed Pro
-    // add-on. Setting LINUX_DOCTOR_LICENSE overrides this file.
+    // LinVisor Pro license key (optional): read by the installed Pro
+    // add-on. Setting LINVISOR_LICENSE overrides this file.
     licenseKey: "",
     // Hide findings whose title contains this text (case-insensitive substring match).
     ignore: [],
@@ -229,7 +230,7 @@ export async function collectReport({ checkIds, excludeCheckIds = [], checks, ig
   // recorded in checkErrors instead of aborting the run.
   const malformed = invalidFindings(normalized);
   for (const m of malformed) {
-    console.error(`linux-doctor: finding from "${m.check}" is malformed (${m.errors.join(", ")}) — dropped`);
+    console.error(`linvisor: finding from "${m.check}" is malformed (${m.errors.join(", ")}) — dropped`);
   }
   const all = normalized.filter((_, i) => !malformed.some((m) => m.index === i));
   const kept = all.filter((f) => !isIgnored(f.title, ignorePatterns) && !isCodeIgnored(f.code, ignoreCodes));
@@ -247,7 +248,7 @@ export async function collectReport({ checkIds, excludeCheckIds = [], checks, ig
   if (!skipStaleIgnoreWarning) {
     for (const p of new Set(ignorePatterns)) {
       if (!all.some((f) => isIgnored(f.title, [p]))) {
-        console.error(`linux-doctor: ignore pattern "${p}" matched nothing — finding titles may have changed`);
+        console.error(`linvisor: ignore pattern "${p}" matched nothing — finding titles may have changed`);
       }
     }
   }
@@ -395,10 +396,11 @@ function formatPlainDurations(durations) {
   return [...durations].sort((a, b) => b.ms - a.ms).map((d) => `# duration: ${d.check} ${d.ms}ms`).join("\n");
 }
 
-export const HELP = `🩺 Linux Doctor — plain-English health checks for your Linux system.
+export const HELP = `🩺 LinVisor — plain-English health checks for your Linux system.
 
 USAGE
-  linux-doctor [options]
+  linvisor [options]
+  linux-doctor [options]   (legacy alias, same binary)
 
 OPTIONS
   --check <id>   run only the given check(s), comma-separated or repeated
@@ -434,7 +436,7 @@ OPTIONS
    --ignore-list  show configured ignore patterns and exit
    --ignore-list-json  same, as JSON (used by the desktop app)
   --init         guided first-run setup (config, daily timer, notification test)
-  --init-config  create a starter config file at ~/.config/linux-doctor/config.json
+  --init-config  create a starter config file at ~/.config/linvisor/config.json
   --schema       print the JSON Schema for --json output (v1)
   --profile      append per-check durations to the report
   --support      write a privacy-safe support bundle (JSON) for issues/forums
@@ -442,18 +444,18 @@ OPTIONS
   --history-clear clear stored run history
   --install-timer    install the user systemd timer (daily run + --notify, no sudo)
   --uninstall-timer  remove and disable the user timer installed by --install-timer
-  --license      show the Linux Doctor Pro add-on status and exit
+  --license      show the LinVisor Pro add-on status and exit
   --alert <url>  POST an alert webhook when the machine degrades [Pro]
   --heartbeat <url> ping a dead-man's switch after every run [Pro]
   --allow-private-endpoint  let --push/--alert/--heartbeat/--ai target private/LAN addresses
-  --debug        trace every command and its result to stderr (or LINUX_DOCTOR_DEBUG=1)
+  --debug        trace every command and its result to stderr (or LINVISOR_DEBUG=1)
   --daemon       run continuously, re-checking every --interval seconds [Pro]
   --interval <s> seconds between --daemon runs (default 3600) [Pro]
   --help         show this help
   --version      show the version
 
 PRO ADD-ON
-  Linux Doctor Pro (premium checks, alerting, scheduled agent, advanced AI)
+  LinVisor Pro (premium checks, alerting, scheduled agent, advanced AI)
   ships as a separate proprietary package — it is intentionally NOT part of
   this repository. Free users never see it listed; buyers install it over
   this edition. Tiers & distribution: COMMERCIAL-LICENSE.md.
@@ -461,7 +463,7 @@ PRO ADD-ON
 CHECKS (grouped by category)
 ${formatChecks(CHECKS)}
 
-Linux Doctor is read-only by default. The only commands it ever runs itself
+LinVisor is read-only by default. The only commands it ever runs itself
 come from the built-in safe-fix catalog (src/fix.js) and only with --fix --yes.
 `;
 
@@ -469,7 +471,7 @@ export async function main(argv) {
   const args = parseArgs(argv);
 
   if (args.error) {
-    console.error(`linux-doctor: ${args.error}`);
+    console.error(`linvisor: ${args.error}`);
     return 2;
   }
   setDebug(args.debug);
@@ -482,18 +484,18 @@ export async function main(argv) {
     return 0;
   }
   if (args.severity && !SEV_ORDER.includes(args.severity)) {
-    console.error(`linux-doctor: --severity must be one of: high, medium, info (got "${args.severity}")`);
+    console.error(`linvisor: --severity must be one of: high, medium, info (got "${args.severity}")`);
     return 2;
   }
 
-  // Plugins are user-provided checks from ~/.config/linux-doctor/checks/ (or
-  // $LINUX_DOCTOR_PLUGINS). A broken or colliding plugin is skipped with a
+  // Plugins are user-provided checks from ~/.config/linvisor/checks/ (or
+  // $LINVISOR_PLUGINS). A broken or colliding plugin is skipped with a
   // warning — it must never take down a run. Loaded before the --compare and
   // run branches so both use the same merged check list.
   const config = loadConfig();
   // Pro checks are merged in only when a valid license key is configured —
   // in the free edition they do not exist: not run, not listed, not known to
-  // --check. The key can live in LINUX_DOCTOR_LICENSE or config.licenseKey.
+  // --check. The key can live in LINVISOR_LICENSE or config.licenseKey.
   // Load the optional Pro add-on first — isPro() reflects what it reports.
   const proState = await loadProModule();
   const pro = isPro();
@@ -506,7 +508,7 @@ export async function main(argv) {
       continue;
     }
     if (builtinIds.has(entry.check.id)) {
-      console.error(`linux-doctor: plugin "${entry.check.id}" collides with a built-in check — skipping`);
+      console.error(`linvisor: plugin "${entry.check.id}" collides with a built-in check — skipping`);
       continue;
     }
     activePlugins.push({ check: entry.check, file: entry.file });
@@ -517,12 +519,12 @@ export async function main(argv) {
   // --license: report the Pro add-on status and exit.
   if (args.license) {
     const info = proInfo();
-    console.log(info.active ? `Linux Doctor Pro active (sub: ${info.sub ?? "?"})` : `Linux Doctor Pro: ${info.reason}`);
+    console.log(info.active ? `LinVisor Pro active (sub: ${info.sub ?? "?"})` : `LinVisor Pro: ${info.reason}`);
     return info.active ? 0 : 1;
   }
 
   // --ignore <text> adds a pattern for this run only; the config file
-  // (~/.config/linux-doctor/config.json) holds the persistent list.
+  // (~/.config/linvisor/config.json) holds the persistent list.
   const ignorePatterns = [...loadIgnore(), ...args.ignore];
   const ignoreCodes = [...loadIgnoreCodes(), ...args.ignoreCodes];
   const thresholds = loadThresholds(config);
@@ -530,11 +532,11 @@ export async function main(argv) {
   // Pro-only flags are rejected up front in the free edition — the premium
   // features simply do not exist without a key.
   if ((args.alertUrl || args.daemon || args.interval || args.heartbeatUrl) && !pro) {
-    console.error("linux-doctor: --alert, --daemon, --heartbeat and --interval are Linux Doctor Pro features — install the Pro add-on to use them (see README #tiers)");
+    console.error("linvisor: --alert, --daemon, --heartbeat and --interval are LinVisor Pro features — install the Pro add-on to use them (see README #tiers)");
     return 2;
   }
   if (args.interval !== null && (!Number.isInteger(Number(args.interval)) || Number(args.interval) < 1)) {
-    console.error(`linux-doctor: --interval must be a positive number of seconds (got "${args.interval}")`);
+    console.error(`linvisor: --interval must be a positive number of seconds (got "${args.interval}")`);
     return 2;
   }
   // A mistyped fleet URL should fail fast with a clear message, not with a
@@ -548,7 +550,7 @@ export async function main(argv) {
       if (!url) continue;
       const err = validatePushUrl(url, { apiKey });
       if (err) {
-        console.error(`linux-doctor: ${flag}: ${err.replace(/^--push /, "")}`);
+        console.error(`linvisor: ${flag}: ${err.replace(/^--push /, "")}`);
         return 2;
       }
     }
@@ -559,7 +561,7 @@ export async function main(argv) {
   // --init-config and --history-clear).
   if (args.installTimer || args.uninstallTimer) {
     if (args.installTimer && args.uninstallTimer) {
-      console.error("linux-doctor: choose either --install-timer or --uninstall-timer, not both");
+      console.error("linvisor: choose either --install-timer or --uninstall-timer, not both");
       return 2;
     }
     const units = await import("./units.js");
@@ -568,7 +570,7 @@ export async function main(argv) {
       console.log(res.message);
       return 0;
     }
-    console.error(`linux-doctor: ${res.error}`);
+    console.error(`linvisor: ${res.error}`);
     return 2;
   }
 
@@ -585,7 +587,7 @@ export async function main(argv) {
       if (!atomicWrite(file, starterConfig())) throw new Error("could not write " + file);
       console.log(`Config written to ${file}`);
     } catch (err) {
-      console.error(`linux-doctor: could not write config: ${err.message}`);
+      console.error(`linvisor: could not write config: ${err.message}`);
       return 2;
     }
     return 0;
@@ -626,8 +628,8 @@ function printIgnoreLists(titles, codes) {
       } else {
         ok = false;
         console.error(mode === "add"
-          ? `linux-doctor: could not add ${kind} "${value}" (config file not writable?)`
-          : `linux-doctor: ${kind} "${value}" was not in the ignore list`);
+          ? `linvisor: could not add ${kind} "${value}" (config file not writable?)`
+          : `linvisor: ${kind} "${value}" was not in the ignore list`);
       }
     }
     const titles = loadIgnore();
@@ -646,7 +648,7 @@ function printIgnoreLists(titles, codes) {
       const other = JSON.parse(readFileSync(args.comparePath, "utf8"));
       return await runCompare(other, checks, ignorePatterns, ignoreCodes, thresholds);
     } catch (err) {
-      console.error(`linux-doctor: could not read compare file: ${err.message}`);
+      console.error(`linvisor: could not read compare file: ${err.message}`);
       return 2;
     }
   }
@@ -699,7 +701,7 @@ function printIgnoreLists(titles, codes) {
     } else if (d.runs === 0 && allRuns.length > 0) {
       // Keep the old runs, but do not call them "no history": the file has
       // them, their scores just came from a different definition of a finding.
-      console.log(`No runs recorded with the current scoring methodology. ${incompatibleRuns} older run(s) are preserved, but their scores are not comparable and are not used. Run linux-doctor once to start a new baseline.`);
+      console.log(`No runs recorded with the current scoring methodology. ${incompatibleRuns} older run(s) are preserved, but their scores are not comparable and are not used. Run linvisor once to start a new baseline.`);
     } else {
       console.log(renderDigest(d));
     }
@@ -786,7 +788,7 @@ function printIgnoreLists(titles, codes) {
     return 2;
   }
 
-  // LINUX_DOCTOR_RECORD=<path>: capture every command output so this run can be
+  // LINVISOR_RECORD=<path>: capture every command output so this run can be
   // replayed later as a regression fixture. A contribution tool (CONTRIBUTING.md),
   // not part of the normal surface; it changes nothing a check sees.
   const recorder = recordPath() ? createRecorder(run) : null;
@@ -808,10 +810,10 @@ function printIgnoreLists(titles, codes) {
       const target = recorder.write(recordPath(), { report });
       if (target) {
         console.error(
-          `linux-doctor: recorded ${recorder.commandCount} command(s) to ${target} — review and justify it before committing`,
+          `linvisor: recorded ${recorder.commandCount} command(s) to ${target} — review and justify it before committing`,
         );
       } else {
-        console.error("linux-doctor: could not write the recorded fixture (check the path's directory).");
+        console.error("linvisor: could not write the recorded fixture (check the path's directory).");
       }
     }
     return report;
@@ -826,7 +828,7 @@ function printIgnoreLists(titles, codes) {
     const sc = score(data.findings);
     const counts = Object.fromEntries(countBySeverity(data.findings).map(({ severity, count }) => [severity, count]));
 
-    // History off (--no-history / LINUX_DOCTOR_NO_HISTORY) or a subset run
+    // History off (--no-history / LINVISOR_NO_HISTORY) or a subset run
     // (--check): neither moves history forward nor claims new/fixed. Both stay
     // predictable — a clean, neutral report with historyDisabled flagged only
     // when history was explicitly turned off.
@@ -858,11 +860,11 @@ function printIgnoreLists(titles, codes) {
     const diff = diffSinceLast(data.findings, runs);
     const comparable = compatibleRuns(runs);
     const prevAt = comparable.length ? comparable[comparable.length - 1].at : null;
-    // LINUX_DOCTOR_NO_SAVE is set by the desktop shell: its dashboard polls
+    // LINVISOR_NO_SAVE is set by the desktop shell: its dashboard polls
     // /report every 20s, and every poll recording a history entry would churn
     // the new/fixed story. Polls still READ history (the diff stays honest),
     // they just never advance it — same as the --web dashboard.
-    if (save && !process.env.LINUX_DOCTOR_NO_SAVE) {
+    if (save && !envValue("NO_SAVE")) {
       saveRun({
         at: new Date().toISOString(),
         score: sc,
@@ -923,7 +925,7 @@ function printIgnoreLists(titles, codes) {
     });
     const path = writeSupportBundle(bundle);
     if (!path) {
-      console.error("linux-doctor: could not write the support bundle (check write permissions for the current directory).");
+      console.error("linvisor: could not write the support bundle (check write permissions for the current directory).");
       return 2;
     }
     console.log(supportMessage(path));
@@ -934,7 +936,7 @@ function printIgnoreLists(titles, codes) {
     const intervalMs = Number(args.interval ?? 3600) * 1000;
     process.on("SIGINT", () => process.exit(0));
     process.on("SIGTERM", () => process.exit(0));
-    console.log(`linux-doctor agent: checking every ${intervalMs / 1000}s${args.pushUrl ? `, pushing to ${redactUrl(args.pushUrl)}` : ""}${args.alertUrl ? `, alerting ${redactUrl(args.alertUrl)}` : ""}${args.heartbeatUrl ? `, heartbeat ${redactUrl(args.heartbeatUrl)}` : ""}`);
+    console.log(`linvisor agent: checking every ${intervalMs / 1000}s${args.pushUrl ? `, pushing to ${redactUrl(args.pushUrl)}` : ""}${args.alertUrl ? `, alerting ${redactUrl(args.alertUrl)}` : ""}${args.heartbeatUrl ? `, heartbeat ${redactUrl(args.heartbeatUrl)}` : ""}`);
     for (;;) {
       const t0 = Date.now();
       try {
@@ -957,7 +959,7 @@ function printIgnoreLists(titles, codes) {
             changeMessage: report.changeMessage,
           }, { apiKey: process.env.FLEET_API_KEY, allowPrivate: args.allowPrivateEndpoint });
           } catch (err) {
-            console.error(`linux-doctor: could not send report: ${err.message}`);
+            console.error(`linvisor: could not send report: ${err.message}`);
           }
         }
         if (args.alertUrl && shouldAlert(report)) {
@@ -965,18 +967,18 @@ function printIgnoreLists(titles, codes) {
             await sendAlert(args.alertUrl, buildAlert(report), { apiKey: process.env.FLEET_API_KEY, allowPrivate: args.allowPrivateEndpoint });
             console.log(`Alert sent to ${redactUrl(args.alertUrl)}`);
           } catch (err) {
-            console.error(`linux-doctor: could not send alert: ${err.message}`);
+            console.error(`linvisor: could not send alert: ${err.message}`);
           }
         }
         if (args.heartbeatUrl) {
           try {
             await pingHeartbeat(args.heartbeatUrl, { allowPrivate: args.allowPrivateEndpoint });
           } catch (err) {
-            console.error(`linux-doctor: could not ping heartbeat: ${err.message}`);
+            console.error(`linvisor: could not ping heartbeat: ${err.message}`);
           }
         }
       } catch (err) {
-        console.error(`linux-doctor: agent cycle failed: ${err && err.message ? err.message : err}`);
+        console.error(`linvisor: agent cycle failed: ${err && err.message ? err.message : err}`);
       }
       await new Promise((r) => setTimeout(r, intervalMs));
     }
@@ -1053,7 +1055,7 @@ function printIgnoreLists(titles, codes) {
       }
     }
     if (plan.length === 0) return 0;
-    console.log(failed > 0 ? `\nDone with ${failed} failure(s). Re-run linux-doctor to see the effect.` : "\nDone. Re-run linux-doctor to see the effect.");
+    console.log(failed > 0 ? `\nDone with ${failed} failure(s). Re-run linvisor to see the effect.` : "\nDone. Re-run linvisor to see the effect.");
     return failed > 0 ? 1 : 0;
   }
 
@@ -1064,7 +1066,7 @@ function printIgnoreLists(titles, codes) {
       await runInteractive(findings, { plan: planFixes(findings, { system }) });
       return findings.some((f) => f.severity === "high" || f.severity === "medium") ? 1 : 0;
     } catch (err) {
-      console.error(`linux-doctor: ${err.message} — printing the report instead.`);
+      console.error(`linvisor: ${err.message} — printing the report instead.`);
     }
   }
 
@@ -1129,7 +1131,7 @@ function printIgnoreLists(titles, codes) {
       }, { apiKey: process.env.FLEET_API_KEY, allowPrivate: args.allowPrivateEndpoint });
       console.log(`Report sent to ${redactUrl(args.pushUrl)}`);
     } catch (err) {
-      console.error(`linux-doctor: could not send report to fleet server: ${err.message}`);
+      console.error(`linvisor: could not send report to fleet server: ${err.message}`);
       return 2;
     }
   }
@@ -1144,7 +1146,7 @@ function printIgnoreLists(titles, codes) {
         console.log(`Alert sent to ${args.alertUrl}`);
       }
     } catch (err) {
-      console.error(`linux-doctor: could not send alert: ${err.message}`);
+      console.error(`linvisor: could not send alert: ${err.message}`);
     }
   }
 
@@ -1154,7 +1156,7 @@ function printIgnoreLists(titles, codes) {
     try {
       await pingHeartbeat(args.heartbeatUrl, { allowPrivate: args.allowPrivateEndpoint });
     } catch (err) {
-      console.error(`linux-doctor: could not ping heartbeat: ${err.message}`);
+      console.error(`linvisor: could not ping heartbeat: ${err.message}`);
     }
   }
 
@@ -1178,7 +1180,7 @@ function printIgnoreLists(titles, codes) {
       writeFileSync(args.htmlPath, html, "utf8");
       console.log(`Report saved to ${args.htmlPath}`);
     } catch (err) {
-      console.error(`linux-doctor: could not write HTML report: ${err.message}`);
+      console.error(`linvisor: could not write HTML report: ${err.message}`);
       return 2;
     }
     return findings.some((f) => f.severity === "high" || f.severity === "medium") ? 1 : 0;
@@ -1209,7 +1211,7 @@ function printIgnoreLists(titles, codes) {
       writeFileSync(args.mdPath, md, "utf8");
       console.log(`Report saved to ${args.mdPath}`);
     } catch (err) {
-      console.error(`linux-doctor: could not write Markdown report: ${err.message}`);
+      console.error(`linvisor: could not write Markdown report: ${err.message}`);
       return 2;
     }
     return findings.some((f) => f.severity === "high" || f.severity === "medium") ? 1 : 0;

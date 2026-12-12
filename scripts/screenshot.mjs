@@ -3,7 +3,7 @@
  * Regenerate the README dashboard screenshots (light + dark).
  *
  * Usage:
- *   node bin/doctor.js --web &   # live dashboard with real data
+ *   node bin/linvisor.js --web &   # live dashboard with real data
  *   node scripts/screenshot.mjs [url]
  *
  * Writes docs/screenshots/dashboard-light.png + dashboard-dark.png.

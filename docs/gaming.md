@@ -1,7 +1,7 @@
 # Gaming diagnostics boundary
 
-Linux Doctor is a general Linux health checker. A future optional package,
-`linux-doctor-gaming`, will own diagnostics that are only meaningful to people
+LinVisor is a general Linux health checker. A future optional package,
+`linvisor-gaming`, will own diagnostics that are only meaningful to people
 who run Windows games through Proton/Wine or use gaming-specific hardware
 stacks. This document records the boundary so that a later move does not break
 finding codes, defaults or the core package.
@@ -10,7 +10,7 @@ finding codes, defaults or the core package.
 
 | Surface | Current check | Why it is gaming-specific | Migration status |
 |---|---|---|---|
-| `vm.max_map_count` advice | `max-map-count` (`max-map-count/low`) | The recommended value only matters to Proton/Wine games; the check is already gated on Steam, Lutris, Heroic, Bottles, or a running Proton/Wine process. | Candidate for `linux-doctor-gaming`; **do not move in 0.9.2**. |
+| `vm.max_map_count` advice | `max-map-count` (`max-map-count/low`) | The recommended value only matters to Proton/Wine games; the check is already gated on Steam, Lutris, Heroic, Bottles, or a running Proton/Wine process. | Candidate for `linvisor-gaming`; **do not move in 0.9.2**. |
 
 Everything else stays in core, even when the copy mentions games:
 
@@ -26,7 +26,7 @@ Everything else stays in core, even when the copy mentions games:
 
 ## Migration rules for a future package
 
-1. **Optional at runtime.** Core must work when `linux-doctor-gaming` is not
+1. **Optional at runtime.** Core must work when `linvisor-gaming` is not
    installed. No core check may `import` the gaming package, and no core test
    may require it.
 2. **No code or default changes without approval.** Moving `max-map-count`
@@ -37,7 +37,7 @@ Everything else stays in core, even when the copy mentions games:
    `CORE_API` (`run`, `lines`, `num`, `shq`, `defineCheck`, `finding`,
    `TIMEOUT_MS`, …) and expects `{ checks }` from `init()`. A gaming package
    should use the same dependency-injected shape rather than importing core
-   file paths. The plugin loader (`~/.config/linux-doctor/checks/`) is for
+   file paths. The plugin loader (`~/.config/linvisor/checks/`) is for
    trusted local code, not a distribution channel.
 4. **No new core dependency.** The package must be independently installable
    and must not become a required dependency of the CLI, desktop app or npm
@@ -59,4 +59,4 @@ These are the interfaces a future package can rely on today:
   `docs/checks.md` and `docs/configuration.md`
 - the support-bundle and JSON report schema (additive changes only)
 
-No implementation work for `linux-doctor-gaming` is part of v0.9.2.
+No implementation work for `linvisor-gaming` is part of v0.9.2.

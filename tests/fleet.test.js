@@ -23,7 +23,7 @@ test("pushReport: payload carries machineId and the diff fields", async () => {
   }
 
   assert.equal(sent.url, "https://example.com/reports");
-  assert.equal(sent.body.agent, "linux-doctor");
+  assert.equal(sent.body.agent, "linvisor");
   assert.equal(sent.body.score, 80);
   assert.deepEqual(sent.body.diffSinceLast, { added: [{ severity: "high", title: "x" }], fixed: [] });
   assert.equal(sent.body.machineId, machineId());

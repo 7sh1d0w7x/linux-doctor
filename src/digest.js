@@ -95,12 +95,12 @@ function day(iso) {
 
 /** Plain text, no colour: the digest is meant to be pasted into a note or a bug report. */
 export function renderDigest(d) {
-  if (!d || d.runs === 0) return "No runs stored yet. Run `linux-doctor` once and try again.";
+  if (!d || d.runs === 0) return "No runs stored yet. Run `linvisor` once and try again.";
   const out = [];
   const window = d.usedAll
     ? `all ${d.runs} stored run(s), ${day(d.from)} → ${day(d.to)}`
     : `last ${d.windowDays} days (${d.runs} run(s), ${day(d.from)} → ${day(d.to)})`;
-  out.push(`Linux Doctor digest — ${window}`, "");
+  out.push(`LinVisor digest — ${window}`, "");
 
   if (d.score) {
     const s = d.score;

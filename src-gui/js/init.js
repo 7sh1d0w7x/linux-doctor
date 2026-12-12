@@ -334,7 +334,7 @@ if (STATIC_DATA) {
   if (typeof setUpdateVersion === "function") setUpdateVersion(STATIC_DATA.version);
   render(STATIC_DATA);
   const rerun = $("#rerun");
-  if (rerun) { rerun.disabled = true; rerun.title = "Static report \u2014 regenerate with linux-doctor --html <path>"; }
+  if (rerun) { rerun.disabled = true; rerun.title = "Static report \u2014 regenerate with linvisor --html <path>"; }
 } else {
   load();
   startPolling();

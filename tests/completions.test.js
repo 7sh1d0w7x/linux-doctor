@@ -28,7 +28,7 @@ test("shell completions mention every flag (no drift)", () => {
     fish: (flag) => `-l ${flag.slice(2)}`, // fish writes "-l flag"
   };
   for (const [shell, needle] of Object.entries(expectations)) {
-    const text = readFileSync(join(root, "completions", `linux-doctor.${shell}`), "utf8");
+    const text = readFileSync(join(root, "completions", `linvisor.${shell}`), "utf8");
     for (const flag of ALL_FLAGS) {
       assert.ok(text.includes(needle(flag)), `${shell} completions must mention ${flag}`);
     }

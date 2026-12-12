@@ -1,12 +1,12 @@
-.\" Linux Doctor man page
-.TH LINUX-DOCTOR 1 "2026-12-05" "linux-doctor 0.9.2" "User Commands"
+.\" LinVisor man page
+.TH LINVISOR 1 "2026-12-05" "linvisor 0.9.2" "User Commands"
 .SH NAME
-linux-doctor \- read-only health checks for your Linux system
+linvisor \- read-only health checks for your Linux system
 .SH SYNOPSIS
-.B linux-doctor
+.B linvisor
 .RI [ options ]
 .SH DESCRIPTION
-.B Linux Doctor
+.B LinVisor
 runs read-only health checks on your Linux system, finds real problems,
 explains what went wrong, and tells you exactly how to fix them.
 .PP
@@ -68,7 +68,7 @@ public forums or issues.
 .TP
 .BR \-\-install\-timer
 Install a user-level systemd timer (no sudo) under
-~/.config/systemd/user/ and enable it: Linux Doctor runs shortly after
+~/.config/systemd/user/ and enable it: LinVisor runs shortly after
 boot, then daily, with \-\-notify attached \- you only hear about your
 machine when something NEW appears.
 .TP
@@ -108,7 +108,7 @@ Guided first-run setup: environment summary, starter config, daily timer,
 and a notification test. Prints copy-paste steps without a TTY.
 .TP
 .BR \-\-init\-config
-Create a starter config file at ~/.config/linux-doctor/config.json.
+Create a starter config file at ~/.config/linvisor/config.json.
 .TP
 .BR \-\-support
 Write a privacy-scrubbed support bundle (JSON) for bug reports.
@@ -163,32 +163,32 @@ At least one high or medium severity finding exists.
 A usage error occurred (bad flags, unknown check, etc.).
 .SH FILES
 .TP
-.I ~/.config/linux-doctor/config.json
+.I ~/.config/linvisor/config.json
 Configuration file for ignore patterns and threshold overrides.
 .TP
-.I ~/.config/linux-doctor/checks/
+.I ~/.config/linvisor/checks/
 Directory for user-provided plugin checks.
 .TP
-.I ~/.local/share/linux-doctor/history.json
+.I ~/.local/share/linvisor/history.json
 Report history for trend tracking and new/fixed detection.
 .SH EXAMPLES
 .TP
-.B linux-doctor
+.B linvisor
 Run all applicable checks with the default text report.
 .TP
-.B linux-doctor \-\-json | jq .score
+.B linvisor \-\-json | jq .score
 Get just the health score.
 .TP
-.B linux-doctor \-\-severity high \-\-plain
+.B linvisor \-\-severity high \-\-plain
 Show only high-severity findings, grep-friendly.
 .TP
-.B linux-doctor \-\-check memory,disk
+.B linvisor \-\-check memory,disk
 Run only memory and disk checks.
 .TP
-.B linux-doctor \-\-summary
+.B linvisor \-\-summary
 One-liner for cron: score=72 high=1 medium=3 info=12
 .TP
-.B linux-doctor \-\-html /tmp/report.html
+.B linvisor \-\-html /tmp/report.html
 Save a shareable HTML report.
 .SH SEE ALSO
 .BR systemctl (1),

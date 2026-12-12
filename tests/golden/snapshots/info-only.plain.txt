@@ -1,4 +1,4 @@
-# linux-doctor
+# linvisor
 # system: Ubuntu 25.04 · kernel 6.14.0 · 4 core(s) · up 6h
 # score: 100/100
 # trend: ▇█ (92 → 100)

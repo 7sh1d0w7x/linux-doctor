@@ -44,7 +44,7 @@ export function notificationFor(report) {
   const med = report.counts?.medium ?? 0;
   const scoreTxt = typeof report.score === "number" ? ` · health ${report.score}/100` : "";
   return {
-    title: high > 0 ? "Linux Doctor: urgent issue found" : "Linux Doctor: new issues found",
-    body: `${high} high · ${med} medium · ${report.newCount} new since last run${scoreTxt} — run linux-doctor for details`,
+    title: high > 0 ? "LinVisor: urgent issue found" : "LinVisor: new issues found",
+    body: `${high} high · ${med} medium · ${report.newCount} new since last run${scoreTxt} — run linvisor for details`,
   };
 }

@@ -21,8 +21,8 @@ Before that, a registration mostly costs money.
 
 ## Practical steps
 
-1. Use **Linux Doctor™** in the README and on any site, with a short notice:
-   "Linux Doctor is a trademark of <you>. The GPL-3.0 license covers the code,
+1. Use **LinVisor™** in the README and on any site, with a short notice:
+   "LinVisor is a trademark of <you>. The GPL-3.0 license covers the code,
    not the name."
 2. Before filing, do a **clearance search** (EUIPO eSearch, USPTO TESS) — the
    name is common, so check for conflicts first.

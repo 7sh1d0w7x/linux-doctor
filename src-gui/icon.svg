@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#232838"/>
-      <stop offset="1" stop-color="#0f1115"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- heart -->
-  <path fill="#3ddc84" d="M256 384C160 312 96 262 96 196c0-50 40-90 90-90 31 0 58 16 74 40 16-24 43-40 74-40 50 0 90 40 90 90 0 66-64 116-168 188z"/>
-  <!-- ECG pulse -->
-  <path fill="none" stroke="#0f1115" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" d="M140 204h56l20-32 28 68 24-54 16 18h88"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="25 15 330 310" role="img" aria-labelledby="title"><title id="title">LinVisor icon light</title><path d="M 67 193 C 48 205 35 223 42 241 C 46 250 56 255 74 257 C 61 249 54 239 55 230 C 54 220 60 207 67 199 Z M 303 119 C 325 122 339 132 338 147 C 337 158 327 172 312 186 L 305 172 C 317 156 322 145 319 137 Q 315 126 303 122 Z" fill="#0089EF" /><path d="M 186 40 Q 188 38 192 41 L 287 98 Q 294 102 294 112 L 294 222 Q 294 232 286 237 L 194 299 Q 187 304 179 299 L 87 240 Q 78 235 78 225 L 78 112 Q 78 104 86 99 Z" fill="none" stroke="#08233E" stroke-width="19" stroke-linejoin="round"/><path d="M 94 225 C 100 197 119 172 130 153 C 140 135 134 121 139 105 C 145 87 162 77 181 77 C 211 77 234 95 235 120 C 236 139 215 147 219 166 C 222 181 246 194 267 225 Z" fill="#08233E" fill-rule="evenodd"/><path d="M 131 231 C 139 207 151 188 166 171 C 179 156 183 144 178 131 C 170 113 180 98 196 97 C 215 96 225 109 222 123 C 219 136 215 145 220 159 C 228 179 252 192 261 223 L 246 255 L 187 291 L 127 252 Z" fill="#F8FAFC" /><circle cx="205" cy="118" r="8.5" fill="#08233E"/><path d="M 219 147 C 213 130 222 115 236 113 C 248 113 260 117 266 121 Q 270 124 263 127 Z" fill="#FFB20B" /><path d="M 101 232 H 148 L 160 216 L 174 243 L 194 179 L 210 232 L 223 214 H 253" fill="none" stroke="#006BD1" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 42 239 C 52 264 114 269 180 249 C 243 231 307 190 326 157 C 334 143 332 131 319 124 C 344 134 344 153 330 173 C 305 207 241 242 174 261 C 109 280 51 276 40 251 Z" fill="#0089EF" /></svg>

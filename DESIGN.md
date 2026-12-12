@@ -1,4 +1,4 @@
-# Linux Doctor — design system
+# LinVisor — design system
 
 The desktop app and the dashboard it exports are **one product with two
 faces**: the same single-file frontend (`src-gui/`, built by

@@ -48,7 +48,10 @@ assert.ok(files.length > 0, "expected at least one recorded fixture in tests/fix
 for (const file of files) {
   test(`fixture: ${file} replays to the same findings`, async () => {
     const fixture = loadFixture(file);
-    assert.equal(fixture.kind, "linux-doctor-fixture", `${file} is not a fixture`);
+    assert.ok(
+      fixture.kind === "linvisor-fixture" || fixture.kind === "linux-doctor-fixture",
+      `${file} is not a fixture`
+    );
 
     // Replay through the real pipeline: applicability, atomic skips, ignore
     // rules and dedupe all run as they do on a live machine. system/profile are

@@ -5,7 +5,7 @@ import http from "node:http";
 import { pingHeartbeat } from "../src/heartbeat.js";
 import { parseArgs } from "../src/args.js";
 
-const parse = (...flags) => parseArgs(["node", "bin/doctor.js", ...flags]);
+const parse = (...flags) => parseArgs(["node", "bin/linvisor.js", ...flags]);
 
 function echoServer(status = 200) {
   const hits = [];

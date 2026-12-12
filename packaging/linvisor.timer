@@ -1,5 +1,5 @@
 [Unit]
-Description=Run Linux Doctor health check daily
+Description=Run LinVisor health check daily
 
 [Timer]
 OnCalendar=daily

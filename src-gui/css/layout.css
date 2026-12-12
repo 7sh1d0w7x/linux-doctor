@@ -19,7 +19,10 @@ header .logo {
   border-radius: var(--radius-sm); color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
-header .logo svg { width: 15px; height: 15px; }
+header .logo svg { width: 18px; height: 18px; }
+.brand-logo-dark { display: none; }
+:root:not([data-theme="light"]) .brand-logo-light { display: none; }
+:root:not([data-theme="light"]) .brand-logo-dark { display: grid; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .brand:hover h1 { text-decoration: none; color: var(--accent); }
 .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }

@@ -158,8 +158,8 @@ jobs:
           cd src-tauri/target/release/bundle/appimage
           f=$(ls *.AppImage | head -n1)
           test -f "$f.sig"
-          mv "$f" "linux-doctor-${VER}-${ARCH}.AppImage"
-          mv "$f.sig" "linux-doctor-${VER}-${ARCH}.AppImage.sig"
+          mv "$f" "linvisor-${VER}-${ARCH}.AppImage"
+          mv "$f.sig" "linvisor-${VER}-${ARCH}.AppImage.sig"
           ls -la
       # linuxdeploy's runtime lands as AppRun.wrapped with mode 0770, so tools
       # that mount the AppImage as root and drop to a user (Firejail, used by

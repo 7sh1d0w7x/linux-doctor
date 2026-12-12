@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Safe, read-only command helpers. Every command Linux Doctor runs is
+ * Safe, read-only command helpers. Every command LinVisor runs is
  * non-destructive: we only inspect, we never modify anything.
  */
 import { exec } from "node:child_process";
 import { promisify } from "node:util";
+import { envValue } from "./env.js";
 
 const execP = promisify(exec);
 
@@ -32,11 +33,11 @@ export const TIMEOUT_MS = {
  * decide whether partial stdout is still usable.
  */
 /**
- * Debug tracing: `--debug` / LINUX_DOCTOR_DEBUG=1 writes every spawned command
+ * Debug tracing: `--debug` / LINVISOR_DEBUG=1 writes every spawned command
  * and its result to stderr (stdout stays machine-clean), so a wrong finding
  * can be traced back to the exact command and output.
  */
-let debugEnabled = process.env.LINUX_DOCTOR_DEBUG === "1";
+let debugEnabled = envValue("DEBUG", "") === "1";
 export function setDebug(on) {
   debugEnabled = !!on;
 }

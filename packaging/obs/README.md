@@ -6,13 +6,13 @@ and hosts a repository users can add. It is the COPR alternative that does
 
 ## Live project
 
-- Project: `home:7sh1d0w7x:linux-doctor` — repository `Fedora_42`
-- Web: <https://build.opensuse.org/project/show/home:7sh1d0w7x:linux-doctor>
+- Project: `home:7sh1d0w7x:linvisor` — repository `Fedora_42`
+- Web: <https://build.opensuse.org/project/show/home:7sh1d0w7x:linvisor>
 - Users install it with:
   ```bash
   sudo dnf config-manager --add-repo \
-    https://download.opensuse.org/repositories/home:/7sh1d0w7x:/linux-doctor/Fedora_42/home:7sh1d0w7x:linux-doctor.repo
-  sudo dnf install linux-doctor
+    https://download.opensuse.org/repositories/home:/7sh1d0w7x:/linvisor/Fedora_42/home:7sh1d0w7x:linvisor.repo
+  sudo dnf install linvisor
   ```
 
 ## One-time setup (already done)
@@ -23,17 +23,17 @@ and hosts a repository users can add. It is the COPR alternative that does
 ## Publishing a new version
 
 The source services were not available on this OBS instance, so the tarball is
-uploaded by hand. `linux-doctor.spec` here is a copy of
-[`../linux-doctor.spec`](../linux-doctor.spec) — re-copy it on a version bump.
+uploaded by hand. `linvisor.spec` here is a copy of
+[`../linvisor.spec`](../linvisor.spec) — re-copy it on a version bump.
 
 ```bash
-osc checkout home:7sh1d0w7x:linux-doctor
-cd home:7sh1d0w7x:linux-doctor/linux-doctor
-cp <repo>/packaging/obs/linux-doctor.spec .
-curl -sLO https://github.com/7sh1d0w7x/linux-doctor/releases/download/v<version>/linux-doctor-<version>.tgz
-osc add linux-doctor.spec linux-doctor-<version>.tgz
-osc commit -m "linux-doctor <version>"
-osc results home:7sh1d0w7x:linux-doctor
+osc checkout home:7sh1d0w7x:linvisor
+cd home:7sh1d0w7x:linvisor/linvisor
+cp <repo>/packaging/obs/linvisor.spec .
+curl -sLO https://github.com/7sh1d0w7x/linvisor/releases/download/v<version>/linvisor-<version>.tgz
+osc add linvisor.spec linvisor-<version>.tgz
+osc commit -m "linvisor <version>"
+osc results home:7sh1d0w7x:linvisor
 ```
 
 Add a repository per distro in the project (Fedora 42 is enabled; add

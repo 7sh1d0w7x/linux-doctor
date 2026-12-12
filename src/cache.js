@@ -4,7 +4,7 @@
  * metadata refresh takes seconds. Cache is a bonus, never a dependency: if
  * the file cannot be read or written, checks simply run uncached.
  *
- * Location: ~/.cache/linux-doctor/<key>.json (override LINUX_DOCTOR_CACHE).
+ * Location: ~/.cache/linvisor/<key>.json (override LINVISOR_CACHE).
  * Each cache entry is { at: ISO timestamp, findings: [...] }. All env and
  * HOME reads happen at call time so tests can redirect the cache per run.
  */

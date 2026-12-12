@@ -13,7 +13,7 @@ function maybeNotify(data) {
     if (last) return;
     localStorage.setItem(key, "1");
     setTimeout(() => localStorage.removeItem(key), 10 * 60 * 1000);
-    const title = hasHigh ? "Linux Doctor: health degraded (" + data.score + "/100)" : "Linux Doctor: new findings";
+    const title = hasHigh ? "LinVisor: health degraded (" + data.score + "/100)" : "LinVisor: new findings";
     const body = (data.changeMessage || (data.newCount ? data.newCount + " new \u00b7 " + data.fixedCount + " fixed" : "")) + " \u2014 open dashboard for details";
     new Notification(title, { body, icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>\u{1fa7a}</text></svg>" });
   } catch {}

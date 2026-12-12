@@ -216,7 +216,7 @@ test("scheduleHtml: null schedule renders nothing (strip stays hidden)", () => {
 test("scheduleHtml: timer off shows state plus the setup command", () => {
   const html = stripHtml({ installed: false, enabled: false, active: false, systemd: true }, "off");
   assert.match(html, /Daily check off/);
-  assert.match(html, /linux-doctor --install-timer/);
+  assert.match(html, /linvisor --install-timer/);
   assert.match(html, /Copy setup command/);
   assert.match(html, /Browser alerts off/);
 });
@@ -232,7 +232,7 @@ test("scheduleHtml: active timer reads as on", () => {
 test("scheduleHtml: installed but inactive timer needs attention", () => {
   const html = stripHtml({ installed: true, enabled: false, active: false, systemd: true }, "off");
   assert.match(html, /needs attention/);
-  assert.match(html, /linux-doctor --install-timer/);
+  assert.match(html, /linvisor --install-timer/);
 });
 
 test("scheduleHtml: unavailable browser notify omits the alerts bit", () => {
@@ -376,7 +376,7 @@ test("scheduleViewHtml: full detail card with manage commands", () => {
   );
   assert.match(html, /Scheduled checks/);
   assert.match(html, /every 24h/);
-  assert.match(html, /linux-doctor --uninstall-timer/);
+  assert.match(html, /linvisor --uninstall-timer/);
   assert.match(html, /--heartbeat/);
   const empty = vm.runInContext("scheduleViewHtml(null, 'off')", s.ctx);
   assert.match(empty, /unavailable/);

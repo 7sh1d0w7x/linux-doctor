@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Linux Doctor
+Name=LinVisor
 GenericName=System health check
 Comment=Read-only health checks that explain what's wrong and how to fix it
-Exec=linux-doctor-app
-Icon=com.zshadow7x.linuxdoctor
+Exec=linvisor-app
+Icon=com.zshadow7x.linvisor
 Terminal=false
 Categories=System;Monitor;
 Keywords=health;diagnostics;doctor;system;report;fix;
 StartupNotify=true
-StartupWMClass=linux-doctor-app
+StartupWMClass=linvisor-app
